@@ -1,0 +1,11 @@
+  519  /Library/PostgreSQL/18/bin/psql -U postgres -l
+  520  /Library/PostgreSQL/18/bin/psql -U postgres -d postgres
+  522  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/transactions_inserts.sql"
+  523  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/sql/customers_inserts.sql" 
+  524  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/sql/branches_inserts.sql"
+  525  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/sql/merchants_inserts.sql"
+  526  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/sql/accounts_inserts.sql"
+  527  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/transactions_inserts.sql"
+  528  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/sql/cards_inserts.sql"
+  529  /Library/PostgreSQL/18/bin/psql -U postgres -d bank_db -v ON_ERROR_STOP=1 -f "/Users/omaralhajjaj/Downloads/sqAI/data/sql/loans_inserts.sql"
+  530  history | grep psql
