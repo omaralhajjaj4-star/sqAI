@@ -12,12 +12,7 @@ class AgentState(TypedDict):
 
     # Supervisor's classification of the current turn.
     # "unclassified" is the required pre-run default.
-    route: Literal["unclassified", "sql_question", "file_upload", "conversational", "data_followup"]
-
-    # File upload route
-    uploaded_file: pd.DataFrame | None
-    selected_sheet: str | None
-    upload_error: str | None
+    route: Literal["unclassified", "sql_question", "conversational", "data_followup"]
 
     # SQL route
     # Live database schema used for SQL agent route, pulled from postgres via MCP

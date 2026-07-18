@@ -6,13 +6,11 @@ from state import AgentState
 from langchain_groq import ChatGroq
 import re
 from pathlib import Path
-from prompt_loader import _load_prompts 
 from llm import llm 
 from dotenv import load_dotenv
 from prompts import *
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from utils import *
-
 
 load_dotenv()
 
@@ -37,13 +35,13 @@ class SupervisorDecision(BaseModel):
     )
 
     route: Literal[
-        "sql_question", "file_upload", "data_followup", "conversational"
+        "sql_question", "data_followup", "conversational"
     ] = Field(description="Classification of the user's latest message")
 
-
+# Route decision from supervisor LLM
 def route_from_supervisor(
     state: AgentState,
-) -> Literal["sql_question", "file_upload", "conversational", "data_followup"]:
+) -> Literal["sql_question", "conversational", "data_followup"]:
     """Conditional edge function: reads the Supervisor's classification
     from state and returns it as the key for LangGraph's edge mapping.
     """
@@ -52,8 +50,7 @@ def route_from_supervisor(
 
 structured_llm = llm.with_structured_output(SupervisorDecision)
 
-# --- graph node ---
-
+# Supervisor function node for routing
 def supervisor_node(state: AgentState) -> dict:
     """Classify the current turn and route the graph accordingly.
 
@@ -70,7 +67,9 @@ def supervisor_node(state: AgentState) -> dict:
     )
 
     if decision.route == "conversational":
-        reply = llm.invoke(recent_history)
+        reply = llm.invoke(
+            [SystemMessage(content=CONVERSATIONAL_PROMPT), *recent_history]
+        )
         return {"route": decision.route, "messages": [reply]}
 
     return {"route": decision.route}
