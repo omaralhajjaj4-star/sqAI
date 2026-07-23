@@ -1,12 +1,10 @@
-# importing dependencies
-
-from pydantic import BaseModel, Field 
+from pydantic import BaseModel, Field
 from typing import Literal
 from state import AgentState
 from langchain_groq import ChatGroq
 import re
 from pathlib import Path
-from llm import llm 
+from llm import llm_1
 from dotenv import load_dotenv
 from prompts import *
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
@@ -14,15 +12,15 @@ from utils import *
 
 load_dotenv()
 
-# supervisor node decision class 
+# Structured output class for supervisor node
 class SupervisorDecision(BaseModel):
-    """Structured output schema for the Supervisor routing node.
+    """Structured schema that pins the router to one valid route.
 
-    Constrains the LLM's response to a valid route via Pydantic structured
-    output, preventing hallucinated or malformed route values from reaching
-    the conditional edge and crashing the LangGraph state machine. Updates
-    the 'route' field in AgentState; must stay in sync with the routes
-    listed there (excluding the "unclassified" pre-run sentinel)."""
+    Structured output stops a hallucinated or malformed route from
+    reaching the conditional edge and crashing the state machine.
+    Keep these routes in sync with AgentState's route field, minus
+    the "unclassified" pre-run sentinel.
+    """
 
     reasoning: str = Field(
         min_length=1,
@@ -38,41 +36,49 @@ class SupervisorDecision(BaseModel):
         "sql_question", "data_followup", "conversational"
     ] = Field(description="Classification of the user's latest message")
 
-# Route decision from supervisor LLM
+# Routing function to classify user intent
 def route_from_supervisor(
     state: AgentState,
 ) -> Literal["sql_question", "conversational", "data_followup"]:
-    """Conditional edge function: reads the Supervisor's classification
-    from state and returns it as the key for LangGraph's edge mapping.
-    """
+    """Return the stored route as the key LangGraph's edges map on."""
     return state["route"]
 
 
-structured_llm = llm.with_structured_output(SupervisorDecision)
+# Initialization of LLM model
+structured_llm = llm_1.with_structured_output(
+    SupervisorDecision, method="json_mode"
+)
 
-# Supervisor function node for routing
+# Supervisor node function
 def supervisor_node(state: AgentState) -> dict:
     """Classify the current turn and route the graph accordingly.
 
-    Windows conversation history to the last 10 messages before
-    classification, to control token cost against Groq's free-tier
-    rate limits. If the message is conversational, generates the
-    reply directly in this node so the graph can terminate here
-    without visiting another agent.
+    History is windowed to the last 10 messages to keep token cost
+    under Groq's free-tier limits. A conversational turn is answered
+    here so the graph can end without waking another agent.
     """
     recent_history = state["messages"][-10:]
 
-    decision = structured_llm.invoke(
-        [SystemMessage(content=SUPERVISOR_PROMPT), *recent_history]
-    )
+    try:
+        decision = structured_llm.invoke(
+            [SystemMessage(content=SUPERVISOR_PROMPT), *recent_history]
+        )
+    except Exception:
+        # Exception handling for ambiguous queries
+        return {
+            "route": "conversational",
+            "messages": [
+                AIMessage(
+                    content="Sorry, I had trouble understanding that "
+                    "request. Could you rephrase it?"
+                )
+            ],
+        }
 
     if decision.route == "conversational":
-        reply = llm.invoke(
+        reply = llm_1.invoke(
             [SystemMessage(content=CONVERSATIONAL_PROMPT), *recent_history]
         )
         return {"route": decision.route, "messages": [reply]}
 
     return {"route": decision.route}
-
-
-

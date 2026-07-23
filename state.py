@@ -1,37 +1,33 @@
-# Dependencies and necessary libraries 
+# importing dependencies 
 from pydantic import BaseModel
 from typing import TypedDict, Literal, Annotated, Any
 from langgraph.graph.message import add_messages
 import pandas as pd
 
-# shared state class to be used in all LLM calls
-
+# Shared state for agentic LangGraph model
 class AgentState(TypedDict):
-    # Full conversation history
+    """Shared state every node in the pipeline reads and writes."""
+
+    # add_messages so nodes append to history.
     messages: Annotated[list, add_messages]
 
-    # Supervisor's classification of the current turn.
-    # "unclassified" is the required pre-run default.
+    # Set by the supervisor, fulfilled by respective node.
     route: Literal["unclassified", "sql_question", "conversational", "data_followup"]
 
-    # SQL route
-    # Live database schema used for SQL agent route, pulled from postgres via MCP
+    # SQL route: filled in as the query is scoped, written, and run.
     schema_metadata: dict[str, Any] | None
     sql_query: str | None
+    sql_reasoning: str | None
+    nl_query: str | None
     sql_error: str | None
+    unanswerable: bool | None
     retry_count: int
-    sql_result: pd.DataFrame | None 
+    sql_result: pd.DataFrame | None
 
-    # Exploratory data analysis for dashboarding route
-    # Column types, cardinality, distributions. Written by EDA node, read by Dashboard node.
+    # EDA route: summary stats that feed the dashboard step.
     eda_summary: dict[str, Any] | None
 
-    # Dashboard route
-    # Generated chart-rendering code, written by Dashboard node, read by sandboxed executor.
+    # Dashboard route: chart code plus its own retry bookkeeping.
     chart_code: str | None
-
-    # Dashboard error handling
-    # Traceback if chart_code fails to execute. Feeds the Dashboard retry loop, same pattern as sql_error.
     chart_error: str | None
-    # Separate from retry_count: SQL and chart retries are independent loops with independent caps.
     chart_retry_count: int
