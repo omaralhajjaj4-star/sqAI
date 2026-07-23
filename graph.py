@@ -2,17 +2,16 @@
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
+from state import AgentState
+from supervisor import supervisor_node, route_from_supervisor
+import pandas as pd
+from eda_agent import eda_node
 from sql_agents import (
     schema_selector_node,
     sql_writer_node,
     route_after_writer,
     executor_node,
-    route_after_executor,
-)
-from state import AgentState
-from supervisor import supervisor_node, route_from_supervisor
-import pandas as pd
-
+    route_after_executor,)
 load_dotenv()
 
 # Every node shares this one AgentState.
@@ -22,15 +21,14 @@ graph_builder = StateGraph(AgentState)
 graph_builder.add_node("supervisor", supervisor_node)
 graph_builder.add_edge(START, "supervisor")
 
-# SQL route: scope the schema, then hand it to the writer.
-# data_followup and conversational both end here for now — the
-# supervisor already answers conversational turns inline.
+# data_followup routes to EDA (data already loaded); the supervisor
+# answers conversational turns inline, so those end here.
 graph_builder.add_conditional_edges(
     "supervisor",
     route_from_supervisor,
     {
         "sql_question": "schema_selector",
-        "data_followup": END,
+        "data_followup": "eda",
         "conversational": END,
     },
 )
@@ -53,17 +51,20 @@ graph_builder.add_conditional_edges(
 # Executor: MCP-backed EXPLAIN ANALYZE + LLM validation, then execute.
 graph_builder.add_node("executor", executor_node)
 
-# NOTE: success and end both point to END for now — the downstream
-# EDA/dashboard route isn't built, so a good result just ends here.
+# A good result feeds the EDA node; exhausted retries just end.
 graph_builder.add_conditional_edges(
     "executor",
     route_after_executor,
     {
         "retry": "sql_writer",
-        "success": END,
+        "success": "eda",
         "end": END,
     },
 )
+
+# EDA: summarize the extracted DataFrame, then end.
+graph_builder.add_node("eda", eda_node)
+graph_builder.add_edge("eda", END)
 
 graph = graph_builder.compile()
 
@@ -92,10 +93,12 @@ if __name__ == "__main__":
     # The exact question that previously ended in "ERROR: not enough
     # information" — the selector dropped the accounts bridge table.
     question = (
-        "I need data of all spending throughout 2023 for the customer with the biggest loans in the bank"
+        "Which merchants had customers make transactions with a total value over $5,000 in 2023, and" 
+        "what was the average transaction amount for each of those merchants?"
     )
     result = graph.invoke(
         {"messages": [HumanMessage(content=question)], "route": "unclassified"}
     )
+ 
     print(f"selected tables: {result.get('schema_metadata', {}).get('tables')}")
     _print_result("Joseph Diaz 2024 spending (full graph)", result)

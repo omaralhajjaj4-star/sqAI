@@ -18,3 +18,10 @@ llm_2 = init_chat_model(
     model_provider="groq",
     model="llama-3.3-70b-versatile",
     temperature=0, max_retries=2)
+
+# Heavy parameter coding model to generate EDA
+# Summaries and Data analysis dashboards
+llm_3 = init_chat_model(
+    model_provider="groq",
+    model="qwen/qwen3.6-27b",
+    temperature=0, max_retries=2)

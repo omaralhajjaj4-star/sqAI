@@ -258,8 +258,7 @@ def executor_node(state: AgentState) -> AgentState:
         # Judge syntax, plan efficiency, and semantic match in one call.
         validation_prompt = ChatPromptTemplate.from_template(SQL_VALIDATION_PROMPT)
         validation_chain = validation_prompt | llm_2.with_structured_output(
-            ExecutorValidation
-        )
+            ExecutorValidation)
         result = validation_chain.invoke({
             "sql": state["sql_query"],
             "nl_query": state["nl_query"],
