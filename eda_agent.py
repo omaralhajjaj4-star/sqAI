@@ -48,7 +48,7 @@ class EDASummaryOutput(BaseModel):
 
 # Built once at import: only the inputs change between calls.
 eda_prompt = ChatPromptTemplate.from_template(EDA_PROMPT)
-eda_structured_llm = llm_3.with_structured_output(EDASummaryOutput)
+eda_structured_llm = llm_3.with_structured_output(EDASummaryOutput, method="json_mode")
 eda_chain = eda_prompt | eda_structured_llm
 
 
@@ -81,3 +81,6 @@ def eda_node(state: AgentState) -> AgentState:
                               "Please try again.")
         ]
     return state
+
+def route_after_eda(state: AgentState) -> str:
+    return "dashboard" if state.get("wants_dashboard") else "end"

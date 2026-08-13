@@ -3,32 +3,36 @@ from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
 from state import AgentState
+import traceback
 from supervisor import supervisor_node, route_from_supervisor
 import pandas as pd
-from eda_agent import eda_node
+import sys
+from eda_agent import eda_node, route_after_eda
+from dashboard_agent import dashboard_node, route_after_dashboard
+import gradio as gr
+import plotly.graph_objects as go
 from sql_agents import (
     schema_selector_node,
     sql_writer_node,
-    route_after_writer,
     executor_node,
     route_after_executor,)
 load_dotenv()
 
-# Every node shares this one AgentState.
+# Every node shares one AgentState.
 graph_builder = StateGraph(AgentState)
 
 # The supervisor classifies every incoming message first.
 graph_builder.add_node("supervisor", supervisor_node)
 graph_builder.add_edge(START, "supervisor")
 
-# data_followup routes to EDA (data already loaded); the supervisor
-# answers conversational turns inline, so those end here.
+# Clarification and conversational replies are answered by the
+# supervisor, so both routes end without running the SQL pipeline.
 graph_builder.add_conditional_edges(
     "supervisor",
     route_from_supervisor,
     {
         "sql_question": "schema_selector",
-        "data_followup": "eda",
+        "needs_clarification": END,
         "conversational": END,
     },
 )
@@ -39,14 +43,7 @@ graph_builder.add_edge("schema_selector", "sql_writer")
 
 
 
-graph_builder.add_conditional_edges(
-    "sql_writer",
-    route_after_writer,
-    {
-        "executor": "executor",
-        "end": END,
-    },
-)
+graph_builder.add_edge("sql_writer", "executor")
 
 # Executor: MCP-backed EXPLAIN ANALYZE + LLM validation, then execute.
 graph_builder.add_node("executor", executor_node)
@@ -62,14 +59,29 @@ graph_builder.add_conditional_edges(
     },
 )
 
-# EDA: summarize the extracted DataFrame, then end.
+# EDA: summarize the extracted DataFrame, then hand off to the dashboard.
 graph_builder.add_node("eda", eda_node)
-graph_builder.add_edge("eda", END)
+graph_builder.add_conditional_edges(
+    "eda",
+    route_after_eda,
+    {"dashboard": "dashboard", "end": END},
+)
+
+# Dashboard: plan + generate Plotly charts, looping on failure until it
+# succeeds or the retry cap is hit. Final stage of the pipeline.
+graph_builder.add_node("dashboard", dashboard_node)
+graph_builder.add_conditional_edges(
+    "dashboard",
+    route_after_dashboard,
+    {
+        "retry": "dashboard",
+        "success": END,
+        "end": END,
+    },
+)
 
 graph = graph_builder.compile()
 
-# Graph compilation visualization 
-graph.get_graph().draw_mermaid_png(output_file_path="graph.png")
 
 def _print_result(label, state):
     """Print the executor fields we care about for a manual run.
@@ -88,17 +100,24 @@ def _print_result(label, state):
         print(f"       sql_result={sql_result!r}")
     print()
 
-
 if __name__ == "__main__":
-    # The exact question that previously ended in "ERROR: not enough
-    # information" — the selector dropped the accounts bridge table.
-    question = (
-        "Which merchants had customers make transactions with a total value over $5,000 in 2023, and" 
-        "what was the average transaction amount for each of those merchants?"
-    )
-    result = graph.invoke(
-        {"messages": [HumanMessage(content=question)], "route": "unclassified"}
-    )
- 
-    print(f"selected tables: {result.get('schema_metadata', {}).get('tables')}")
-    _print_result("Joseph Diaz 2024 spending (full graph)", result)
+    graph.get_graph().draw_mermaid_png(output_file_path="graph.png")
+
+    try: 
+        result = graph.invoke({
+            "messages": [HumanMessage(content="Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city")],
+            "route": "unclassified",
+            "retry_count": 0,
+            "chart_retry_count": 0,
+            })
+    except Exception:
+        traceback.print_exc()
+        sys.exit(1)
+
+    print("FINAL MESSAGE:", result["messages"][-1].content)
+    print("SELECTED TABLES:", result.get("schema_metadata", {}).get("tables"))
+    print("========SQL result========")
+    print(result.get("sql_result").head())
+    print("REASONING:", result.get("sql_reasoning"))
+    print("UNANSWERABLE:", result.get("unanswerable"))
+    print("SELECTED TABLES:", result.get("schema_metadata", {}).get("tables"))

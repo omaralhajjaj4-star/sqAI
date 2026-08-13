@@ -1,5 +1,5 @@
 # importing dependencies 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import TypedDict, Literal, Annotated, Any
 from langgraph.graph.message import add_messages
 import pandas as pd
@@ -12,13 +12,23 @@ class AgentState(TypedDict):
     messages: Annotated[list, add_messages]
 
     # Set by the supervisor, fulfilled by respective node.
-    route: Literal["unclassified", "sql_question", "conversational", "data_followup"]
-
+    route: Literal[
+        "unclassified",
+        "sql_question",
+        "needs_clarification",
+        "conversational",
+    ]
+    wants_dashboard: bool = Field(
+        default=False,
+        description="True only if the user explicitly asked for a chart, "
+                    "graph, visualization, or dashboard in this message."
+    )
     # SQL route: filled in as the query is scoped, written, and run.
     schema_metadata: dict[str, Any] | None
     sql_query: str | None
     sql_reasoning: str | None
     nl_query: str | None
+    pending_query: str | None
     sql_error: str | None
     unanswerable: bool | None
     retry_count: int
@@ -31,3 +41,6 @@ class AgentState(TypedDict):
     chart_code: str | None
     chart_error: str | None
     chart_retry_count: int
+
+    # Plotly figures as fig.to_dict()s, rebuilt with Figure(**d) in Streamlit.
+    chart_figures: list[dict] | None

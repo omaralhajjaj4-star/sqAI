@@ -33,13 +33,29 @@ class SupervisorDecision(BaseModel):
     )
 
     route: Literal[
-        "sql_question", "data_followup", "conversational"
+        "sql_question", "needs_clarification", "conversational"
     ] = Field(description="Classification of the user's latest message")
+    clarification_question: str | None = Field(
+        default=None,
+        description=(
+            "A concise question that resolves the missing information. "
+            "Required only when route is needs_clarification."
+        ),
+    )
+    wants_dashboard: bool = Field(
+        default=False,
+        description=(
+            "True only if the user explicitly asked for a chart, graph, "
+            "visualization, or dashboard in this message or the message "
+            "it is directly following up on. Never inferred from the "
+            "data being chart-worthy."
+        ),
+    )    
 
 # Routing function to classify user intent
 def route_from_supervisor(
     state: AgentState,
-) -> Literal["sql_question", "conversational", "data_followup"]:
+) -> Literal["sql_question", "needs_clarification", "conversational"]:
     """Return the stored route as the key LangGraph's edges map on."""
     return state["route"]
 
@@ -58,6 +74,19 @@ def supervisor_node(state: AgentState) -> dict:
     here so the graph can end without waking another agent.
     """
     recent_history = state["messages"][-10:]
+    latest_message = state["messages"][-1].content
+
+    # A reply to our clarification completes the pending SQL request.
+    if state.get("pending_query"):
+        resolved_query = (
+            f"{state['pending_query']}\n"
+            f"User clarification: {latest_message}"
+        )
+        return {
+            "route": "sql_question",
+            "nl_query": resolved_query,
+            "pending_query": None,
+        }
 
     try:
         decision = structured_llm.invoke(
@@ -67,6 +96,7 @@ def supervisor_node(state: AgentState) -> dict:
         # Exception handling for ambiguous queries
         return {
             "route": "conversational",
+            "wants_dashboard": False,
             "messages": [
                 AIMessage(
                     content="Sorry, I had trouble understanding that "
@@ -79,6 +109,22 @@ def supervisor_node(state: AgentState) -> dict:
         reply = llm_1.invoke(
             [SystemMessage(content=CONVERSATIONAL_PROMPT), *recent_history]
         )
-        return {"route": decision.route, "messages": [reply]}
+        return {"route": decision.route, "wants_dashboard": decision.wants_dashboard, "messages": [reply]}
 
-    return {"route": decision.route}
+    if decision.route == "needs_clarification":
+        question = decision.clarification_question or (
+            "Could you clarify the information needed for that query?"
+        )
+        return {
+            "route": decision.route,
+            "wants_dashboard": decision.wants_dashboard,
+            "pending_query": latest_message,
+            "messages": [AIMessage(content=question)],
+        }
+
+    return {
+        "route": decision.route,
+        "wants_dashboard": decision.wants_dashboard,
+        "nl_query": latest_message,
+        "pending_query": None,
+    }

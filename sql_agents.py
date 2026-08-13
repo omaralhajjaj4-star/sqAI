@@ -4,9 +4,11 @@ from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
 from llm import llm_1, llm_2
 from prompts import SCHEMA_SELECTOR_PROMPT, SQL_PROMPT, SQL_VALIDATION_PROMPT
 from state import AgentState
+from langchain_core.messages import AIMessage
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from typing import Literal
+import traceback
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import asyncio
@@ -17,7 +19,9 @@ import os
 import re
 import pandas as pd
 from sqlalchemy import inspect as sqla_inspect
-
+import litellm
+litellm.drop_params = True
+litellm.request_timeout = 60
 # Database URL retrieval and .env processing
 db = SQLDatabase.from_uri(os.getenv("DATABASE_URL"))
 load_dotenv()
@@ -84,8 +88,8 @@ def schema_selector_node(state: AgentState) -> AgentState:
     A smaller schema keeps the writer focused; on any failure we
     fall back to the full schema so the pipeline keeps running.
     """
-    # The latest message holds the question to scope for.
-    user_query = state["messages"][-1].content
+    # Use the resolved query when a clarification preceded this run.
+    user_query = state.get("nl_query") or state["messages"][-1].content
 
     # Retrieval of table names from database
     available_tables = db.get_usable_table_names()
@@ -144,8 +148,8 @@ def check_sql_safety(sql_code: str):
 def sql_writer_node(state: AgentState) -> AgentState:
     """Turn the user's question into one SQL query, self-correcting
     from the previous error on a retry."""
-    # The latest message holds the question to answer.
-    user_query = state["messages"][-1].content
+    # Use the resolved query when a clarification preceded this run.
+    user_query = state.get("nl_query") or state["messages"][-1].content
 
     # Reuse the scoped schema the selector already chose.
     schema = state["schema_metadata"]["scoped_schema"]
@@ -157,13 +161,14 @@ def sql_writer_node(state: AgentState) -> AgentState:
     ])
 
     # Constrain the reply to our schema so it's safe to parse.
-    structured_llm = llm_2.with_structured_output(SQLWriterOutput)
+    structured_llm = llm_2.with_structured_output(SQLWriterOutput, method="function_calling")
     sql_chain = prompt | structured_llm
 
     try:
         # Pass the failed SQL alongside its error so the model can
         # actually apply the correction instead of regenerating the
         # same query from scratch.
+        print(f"SCHEMA LENGTH (chars): {len(schema)}")
         result = sql_chain.invoke({
             "schema": schema,
             "user_query": user_query,
@@ -171,7 +176,7 @@ def sql_writer_node(state: AgentState) -> AgentState:
             "previous_error": state.get("sql_error") or "",
         })
         # Success: stash the query + reasoning and clear any old error.
-        state["sql_query"] = result.sql_code
+        state["sql_query"] = result.sql_code or ""
         state["sql_reasoning"] = result.reason
         # The prompt asks for a literal "ERROR: ..." reply when the
         # question can't be answered; treat that as unanswerable too so
@@ -184,27 +189,25 @@ def sql_writer_node(state: AgentState) -> AgentState:
         state["sql_error"] = None
     except Exception as e:
         # Record the failure so the retry loop knows what happened.
+        traceback.print_exc()
         state["sql_query"] = None
         state["sql_error"] = str(e)
+        state["retry_count"] = state.get("retry_count", 0) + 1
 
     return state
 
-def route_after_writer(state: AgentState) -> str:
-    """Skip the executor when the writer flagged the question as
-    unanswerable, since retrying it could never succeed."""
-    if state.get("unanswerable"):
-        return "end"
-    return "executor"
 
-
-# MCP client for the local Postgres MCP Pro server.
-# Restricted read-only mode is a second guard after check_sql_safety.
-# The server runs as a subprocess, so we pass DATABASE_URL through as
-# DATABASE_URI (the var it reads); override the command/args via env if
-# it starts differently on this machine.
+# The mcp<2 pin is required: postgres-mcp 0.3.0 asks for mcp[cli]>=1.5.0
+# with no upper bound, but SDK 2.0.0 renamed mcp.server.fastmcp to
+# mcp.server.mcpserver, so an unpinned uvx resolve installs mcp 2.x and
+# the server dies on import with ModuleNotFoundError. Drop the pin once
+# postgres-mcp ships a 2.x-compatible release.
 MCP_SERVER_PARAMS = StdioServerParameters(
     command=os.getenv("MCP_SERVER_COMMAND", "uvx"),
-    args=(os.getenv("MCP_SERVER_ARGS") or "postgres-mcp --access-mode=restricted").split(),
+    args=(
+        os.getenv("MCP_SERVER_ARGS")
+        or "--with mcp[cli]<2 postgres-mcp --access-mode=restricted"
+    ).split(),
     env={**os.environ, "DATABASE_URI": os.getenv("DATABASE_URL", "")},
 )
 
@@ -239,6 +242,15 @@ def executor_node(state: AgentState) -> AgentState:
     Every failure is recorded as a retryable sql_error so the graph
     never crashes.
     """
+
+    # Loop check to make sure question is answerable through schema
+    if state.get("unanswerable"):
+        state["messages"] = [AIMessage(
+        content="I don't think this dataset can answer that question. "
+                "the schema doesn't have the tables or relationships needed."
+    )]
+        return state
+
     # Whole-body guard so any failure becomes a retry, not a crash.
     try:
         # Reject writes before explain_query(analyze=True) runs them.
@@ -258,7 +270,7 @@ def executor_node(state: AgentState) -> AgentState:
         # Judge syntax, plan efficiency, and semantic match in one call.
         validation_prompt = ChatPromptTemplate.from_template(SQL_VALIDATION_PROMPT)
         validation_chain = validation_prompt | llm_2.with_structured_output(
-            ExecutorValidation)
+            ExecutorValidation, method="function_calling")
         result = validation_chain.invoke({
             "sql": state["sql_query"],
             "nl_query": state["nl_query"],
@@ -269,6 +281,11 @@ def executor_node(state: AgentState) -> AgentState:
             # Feed back the concrete reason so the writer can fix it.
             state["sql_error"] = result.reason
             state["retry_count"] = state.get("retry_count", 0) + 1
+            if state["retry_count"] >= 2:
+                state["messages"] = [AIMessage(
+                content=f"I couldn't write a working query for that after a few attempts. "
+                    f"Last issue: {result.reason}"
+        )]
             return state
 
         # Verdict is valid — run the query for real against the DB.
@@ -300,13 +317,20 @@ def executor_node(state: AgentState) -> AgentState:
             detail = str(e)
         state["sql_error"] = detail
         state["retry_count"] = state.get("retry_count", 0) + 1
-        return state
+        if state["retry_count"] >= 2:
+            state["messages"] = [AIMessage(
+            content=f"I couldn't write a working query for that after a few attempts. "
+                f"Last issue: {detail}"
+    )]
+    return state
 
 
 def route_after_executor(state: AgentState) -> str:
     """Route the executor's outcome, mirroring route_after_writer:
     the run succeeded, the retry cap is spent, or try the writer
     again."""
+    if state.get("unanswerable"):
+        return "end"
     if state.get("sql_result") is not None:
         return "success"
     if state.get("retry_count", 0) >= 2:
