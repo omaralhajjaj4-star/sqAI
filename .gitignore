@@ -8,9 +8,8 @@ __pycache__/
 .venv/
 venv/
 
-# test query 
-test_query.sql
-
 # os noise
 .DS_Store
 graph.png
+data/
+data/
