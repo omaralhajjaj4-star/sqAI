@@ -8,7 +8,6 @@ from llm import llm_1
 from dotenv import load_dotenv
 from prompts import *
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
-from utils import *
 
 load_dotenv()
 

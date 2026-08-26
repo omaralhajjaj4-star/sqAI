@@ -6,18 +6,19 @@ load_dotenv()
 
 # LLM 1 object for routing and schema selection
 # Cheap and light weight model
+# Was llama-3.1-8b-instant, decommissioned by Groq.
 llm_1 = init_chat_model(
     model_provider="groq",
-    model="llama-3.1-8b-instant",
+    model="openai/gpt-oss-20b",
     temperature=0, max_retries=3)
 
 # Heavier duty model initiation for writing
 # and execution of SQL queries 
 # SQL writer and executer
 llm_2 = init_chat_model(
-    model_provider="groq",
-    model="llama-3.3-70b-versatile",
-    api_key=os.getenv("GROQ_API_KEY"),
+    model_provider="google_genai",
+    model="gemini-3.5-flash-lite",
+    api_key=os.getenv("GOOGLE_API_KEY"),
     temperature=0, max_retries=3)
 
 # Heavy parameter coding model to generate EDA

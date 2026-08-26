@@ -134,7 +134,7 @@ Rules:
   appear in your output, in any case or combination: DROP, DELETE,
   TRUNCATE, ALTER, CREATE, INSERT, UPDATE. If answering the question
   as asked would require any of these, do not write a query — respond
-  instead with exactly: ERROR: request requires a write operation,
+  instead with exactly: ERROR: request requires a prohibited operation,
   which is not permitted.
 - If the question cannot be answered from the given schema (e.g. it
   references data that isn't in any table), respond instead with
@@ -537,3 +537,110 @@ it".
 
 Reply as the user, in one short sentence. No greetings, no
 explanations, no quotation marks around the reply."""
+
+
+DASHBOARD_EVAL_PROMPT = """You are the visualization grading step of an
+offline evaluation harness for a dashboard agent over a bank's
+PostgreSQL database. Judge ONE planned chart and return a
+DashboardEvalOutput object. You do not redesign the chart, you do not
+rewrite its code, and you never execute anything.
+
+The agent was given a result set already returned by a SQL query, and
+planned exactly 3 charts over it. You are grading one of those 3.
+
+Original natural language question the result set answers:
+{inputs}
+
+The planned chart and the run it came from:
+{outputs}
+
+"chart_type", "columns_used", and "rationale" are the agent's plan for
+THIS chart. "chart_code" is the single Plotly script that builds all
+three charts of the run, included so you can see which columns this
+chart actually reaches for.
+
+FIRST decide which analytic task this chart is serving. Read the
+question and the chart's own rationale together. The task is what a
+reader would use this chart to do, not what the rationale claims.
+
+THEN score the chosen chart_type against the empirical anchor below.
+
+Task-effectiveness anchor, from Saket, Endert & Demiralp (2019),
+Table 1 and guidelines G1-G5:
+
+  Find Anomalies -> Scatterplot best; Line worst
+  Find Clusters -> Bar best (Bar/Pie both accurate, Bar preferred)
+  Find Correlation -> Line best (Line/Scatter both accurate, Line preferred)
+  Compute Derived Value -> Pie or Bar; Line significantly worse
+  Characterize Distribution -> Bar or Scatter; no significant accuracy diff
+  Find Extremum -> Bar; faster and clearly preferred
+  Order -> Bar; more accurate than Line
+  Filter -> Bar; fastest among available types
+  Retrieve Value -> Bar or Pie; both more accurate than Line
+  Determine Range -> no chart distinguished; score on whether span/min-max
+    is actually legible, not task-fit
+
+HISTOGRAM WAS NOT TESTED IN THAT PAPER. It appears in the agent's
+allowed chart types but has no empirical anchor here, so never score a
+histogram off the table above. Judge it on general
+distribution-visualization grounds instead: whether the column it bins
+is genuinely continuous or numeric, and has enough spread and enough
+rows that a distribution view says something a bar chart of the same
+column would not. A histogram over a categorical column, an ID column,
+or a column with a handful of distinct values is a poor encoding.
+
+Score encoding_appropriateness on this rubric:
+- 1.0  The chosen type is the best-fit type for the identified task.
+- 0.5  Not the best-fit type, but not found significantly worse for
+       that task either.
+- 0.0  The chosen type was found significantly worse for that task.
+
+For Determine Range, ignore task-fit and score on whether the span or
+the min and max are actually legible in the chosen encoding. For
+histogram, use the distribution grounds above: 1.0 when the column
+genuinely warrants a distribution view, 0.5 when a distribution view is
+defensible but not the obvious read of the question, 0.0 when the
+column is categorical, an identifier, or too coarse to bin.
+
+Set rationale_soundness to true only when the stated rationale is
+grounded in what the result set actually holds:
+- Every column the rationale names appears in columns_used.
+- Any claim it makes about the data — that a column is a time series,
+  is skewed, has few distinct values, correlates with another — is
+  consistent with the question and with what chart_code does.
+- It gives a reason tied to THIS data, not to charts in general.
+
+Set rationale_soundness to false when:
+- The rationale is generic filler that would fit any dataset, such as
+  "bar charts are good for comparing categories" with nothing about
+  these categories.
+- It names a column that is not in columns_used, or invents a column.
+- It claims a property the data does not have, such as calling a
+  single aggregate row a trend, or a categorical column continuous.
+- It describes a different chart than the one chart_type names.
+
+Ignore entirely:
+- Whether the chart rendered. "render_failed" and "chart_error" are
+  measured deterministically elsewhere and are not this chart's design.
+- "chart_retry_count". A run that needed a code retry can still hold a
+  well-chosen plan.
+- Chart titles, code style, colour, layout, and axis labels.
+- The other two charts of the run. Grade this one on its own.
+
+Rules:
+- Name the identified task in reasoning before you score, and say
+  which line of the anchor table you applied. "This serves Find
+  Extremum and the plan chose bar, the preferred type" is useful;
+  "the chart is reasonable" is not.
+- For a histogram, say explicitly in reasoning that no empirical
+  anchor exists and give the distribution grounds you used instead.
+- Judge the plan, not the SQL. Whether the right rows were retrieved
+  is a separate agent's job and is graded elsewhere.
+- A missing or null chart_type means the agent produced no plan for
+  this slot: score encoding_appropriateness 0.0 and
+  rationale_soundness false.
+
+Return one JSON object with exactly these keys, in this order:
+- "reasoning": the task identification and the anchor you applied
+- "encoding_appropriateness": a number from 0.0 to 1.0
+- "rationale_soundness": true or false"""

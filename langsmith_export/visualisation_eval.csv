@@ -1,0 +1,541 @@
+question_id,question,chart_index,chart_type,columns_used,rationale,chart_code,chart_retry_count,render_failed,encoding_appropriateness,rationale_soundness,reasoning
+0,How many customers based in Lake Devon have loans?,1,,null,,,0,True,0.0,False,"The chart slot has no plan: chart_type, columns_used, and rationale are all null. The question asks for a count of customers, which could serve Compute Derived Value or Retrieve Value, but with no chosen encoding there is nothing to score against the anchor. Per the rubric, a missing chart_type means encoding_appropriateness is 0.0 and rationale_soundness is false."
+0,How many customers based in Lake Devon have loans?,2,,null,,,0,True,0.0,False,"The chart_type is null, meaning the agent produced no plan for this slot. The question asks for a count of customers (a Retrieve/Compute Derived Value task), but with no chart encoding chosen there is nothing to score against the task-effectiveness anchor. Per the missing-plan rule, encoding_appropriateness is 0.0 and rationale_soundness is false."
+0,How many customers based in Lake Devon have loans?,3,,null,,,0,True,0.0,False,"No chart plan was produced: chart_type is null and rationale is null. The question asks for a simple count of customers, which would serve Retrieve Value or Compute Derived Value, but without any chosen encoding there is no design to judge. Per the rubric, a missing chart_type scores encoding_appropriateness 0.0 and rationale_soundness false."
+1,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,1,bar,"[""city"", ""total_loan_amount""]","The EDA suggests a bar chart to visualize the relationship between the categorical 'city' column and the numerical 'total_loan_amount'. This directly addresses the user's interest in loan amounts across cities, although the credit score filter cannot be applied due to missing data.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_loan_amount is numeric for plotting
+df['total_loan_amount'] = pd.to_numeric(df['total_loan_amount'], errors='coerce')
+
+fig1 = px.bar(df, x=""city"", y=""total_loan_amount"", title=""Total Loan Amount by City"")
+fig2 = px.bar(df, x=""total_loan_amount"", y=""city"", orientation='h', title=""Horizontal Bar Chart of Loan Amounts by City"")
+fig3 = px.pie(df, values=""total_loan_amount"", names=""city"", title=""Distribution of Total Loan Amounts Across Cities"")",0,False,1.0,True,"This chart serves Find Extremum / Order: the user asks for the 10 cities with the highest total loan amount. The empirical anchor (Saket et al. 2019) states that Bar is clearly preferred for Find Extremum, and more accurate than Line for Order. The planned chart is a bar chart, so it aligns with the best-fit encoding. The rationale names the actual columns (city categorical, total_loan_amount numeric) and ties the choice to this data; the note about missing credit score is consistent with the chart not using that column. Therefore the encoding is appropriate and the rationale is sound."
+1,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,2,bar,"[""city"", ""total_loan_amount""]","The EDA explicitly suggests a horizontal bar chart to better display city names alongside their corresponding loan amounts, improving readability for the 10 unique cities present in the dataset.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_loan_amount is numeric for plotting
+df['total_loan_amount'] = pd.to_numeric(df['total_loan_amount'], errors='coerce')
+
+fig1 = px.bar(df, x=""city"", y=""total_loan_amount"", title=""Total Loan Amount by City"")
+fig2 = px.bar(df, x=""total_loan_amount"", y=""city"", orientation='h', title=""Horizontal Bar Chart of Loan Amounts by City"")
+fig3 = px.pie(df, values=""total_loan_amount"", names=""city"", title=""Distribution of Total Loan Amounts Across Cities"")",0,False,1.0,True,"This chart serves the task of identifying the top 10 cities by total loan amount, which is a Find Extremum (or Order) task. The empirical anchor from Saket et al. states that Bar is the preferred and most accurate type for Find Extremum (and also for Order). The planned chart is a horizontal bar chart using city and total_loan_amount, which directly supports this task. Therefore, encoding_appropriateness is 1.0. The rationale is sound: it references the actual columns used, notes the dataset contains 10 unique cities as implied by the question, and explains that a horizontal bar improves readability of city names alongside their values—this is a data-specific justification, not generic filler."
+1,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,3,pie,"[""city"", ""total_loan_amount""]","A pie chart provides an alternative view of the proportion of total loan amounts contributed by each city, leveraging the low cardinality (10 unique cities) and the numerical nature of 'total_loan_amount'.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_loan_amount is numeric for plotting
+df['total_loan_amount'] = pd.to_numeric(df['total_loan_amount'], errors='coerce')
+
+fig1 = px.bar(df, x=""city"", y=""total_loan_amount"", title=""Total Loan Amount by City"")
+fig2 = px.bar(df, x=""total_loan_amount"", y=""city"", orientation='h', title=""Horizontal Bar Chart of Loan Amounts by City"")
+fig3 = px.pie(df, values=""total_loan_amount"", names=""city"", title=""Distribution of Total Loan Amounts Across Cities"")",0,False,0.5,True,"This chart addresses the question's need to identify which cities have the highest total loan amounts, which corresponds to the Find Extremum task in the anchor table. The anchor table lists Bar as the preferred chart type for Find Extremum. A pie chart is not the best-fit type for ranking extreme values, but the anchor does not explicitly state that pie is significantly worse than bar for this task, so it is scored as not best but not significantly worse (0.5). The rationale correctly references the 10-city cardinality and numeric total_loan_amount, and these columns appear in columns_used, so the rationale is sound."
+2,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.",1,,null,,,0,True,0.0,False,"The chart plan is entirely null: no chart_type, no columns_used, no rationale. The underlying question asks for a list of customer attributes (retrieve value / order by signup date and credit score), but the agent produced no planned encoding for this slot. No task-fit anchor can be applied because no chart type exists. Therefore encoding_appropriateness is 0.0 and rationale_soundness is false."
+2,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.",2,,null,,,0,True,0.0,False,"The agent produced no chart plan for this slot: chart_type is null, no columns are specified, and no rationale is given. Since there is no encoding to judge, the rubric explicitly requires scoring encoding_appropriateness as 0.0 and rationale_soundness as false. No empirical anchor from Saket et al. is applicable because no task-to-encoding mapping exists."
+2,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.",3,,null,,,0,True,0.0,False,"No chart_type, columns_used, or rationale was provided for this chart slot, so the agent produced no plan. Per the grading rules, a missing/null chart_type scores encoding_appropriateness 0.0 and rationale_soundness false. Even though the underlying question is a Retrieve Value / Order style task where a bar chart could be appropriate, the absence of any planned encoding means the chart cannot serve any analytical task."
+3,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.",1,bar,"[""first_name"", ""last_name"", ""avg_transaction_amount""]","The user requested the top 10 customers by average transaction amount. A bar chart is the most effective way to visualize and rank these values, allowing for easy comparison of spending levels among the customers. Since the dataset has only 10 rows, this chart will display all customers sorted by their transaction amount.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure numeric type for calculations
+df['avg_transaction_amount'] = pd.to_numeric(df['avg_transaction_amount'], errors='coerce')
+
+# Chart 1: Top 10 Customers by Average Transaction Amount
+# Sort by avg_transaction_amount descending and take top 10
+df_sorted = df.sort_values(by='avg_transaction_amount', ascending=False).head(10)
+fig1 = px.bar(
+    df_sorted,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Top 10 Customers by Average Transaction Amount',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 2: Average Transaction Amount by City
+# Group by city and calculate mean, then sort for better visualization
+df_city_agg = df.groupby('city')['avg_transaction_amount'].mean().reset_index()
+df_city_agg = df_city_agg.sort_values(by='avg_transaction_amount', ascending=False)
+fig2 = px.bar(
+    df_city_agg,
+    x='city',
+    y='avg_transaction_amount',
+    title='Average Transaction Amount by City',
+    labels={'city': 'City', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 3: Customer Spending Distribution
+# Scatter plot of first_name vs avg_transaction_amount
+fig3 = px.scatter(
+    df,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Customer Spending Distribution',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)",0,False,1.0,True,"This chart serves the task of ordering or finding the extremum (top 10 highest average transaction amounts). The anchor table states that for 'Order' and 'Find Extremum', bar charts are the preferred/clearly preferred type. The planned chart is a bar chart, so it matches the best-fit type."
+3,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.",2,bar,"[""city"", ""avg_transaction_amount""]","To provide additional context on the 'city' column requested by the user, this chart aggregates or displays the average transaction amounts per city. Although the EDA notes high cardinality, with only 10 rows, this visualization helps identify if certain cities correlate with higher spending, fulfilling the request to include city information in the analysis.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure numeric type for calculations
+df['avg_transaction_amount'] = pd.to_numeric(df['avg_transaction_amount'], errors='coerce')
+
+# Chart 1: Top 10 Customers by Average Transaction Amount
+# Sort by avg_transaction_amount descending and take top 10
+df_sorted = df.sort_values(by='avg_transaction_amount', ascending=False).head(10)
+fig1 = px.bar(
+    df_sorted,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Top 10 Customers by Average Transaction Amount',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 2: Average Transaction Amount by City
+# Group by city and calculate mean, then sort for better visualization
+df_city_agg = df.groupby('city')['avg_transaction_amount'].mean().reset_index()
+df_city_agg = df_city_agg.sort_values(by='avg_transaction_amount', ascending=False)
+fig2 = px.bar(
+    df_city_agg,
+    x='city',
+    y='avg_transaction_amount',
+    title='Average Transaction Amount by City',
+    labels={'city': 'City', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 3: Customer Spending Distribution
+# Scatter plot of first_name vs avg_transaction_amount
+fig3 = px.scatter(
+    df,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Customer Spending Distribution',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)",0,False,1.0,True,"This chart serves comparing average transaction amount across cities, which maps to the anchor table's 'Order' task (and also 'Find Extremum' for the highest city). The anchor table says Bar is the preferred type for Order and Find Extremum. The plan uses a bar chart over 'city' vs 'avg_transaction_amount', so the chosen type is the best-fit type for the identified task. The rationale names only columns in columns_used and describes grouping by city to show spending context, which is grounded in the question's request for city information. It makes no unsupported data claims about the result set. Therefore encoding_appropriateness is 1.0 and rationale_soundness is true."
+3,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.",3,scatter,"[""first_name"", ""avg_transaction_amount""]","A scatter plot (or dot plot) provides a clear view of the distribution of average transaction amounts across individual customers. This complements the bar chart by highlighting outliers or clusters in spending behavior, using the first name for identification as requested.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure numeric type for calculations
+df['avg_transaction_amount'] = pd.to_numeric(df['avg_transaction_amount'], errors='coerce')
+
+# Chart 1: Top 10 Customers by Average Transaction Amount
+# Sort by avg_transaction_amount descending and take top 10
+df_sorted = df.sort_values(by='avg_transaction_amount', ascending=False).head(10)
+fig1 = px.bar(
+    df_sorted,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Top 10 Customers by Average Transaction Amount',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 2: Average Transaction Amount by City
+# Group by city and calculate mean, then sort for better visualization
+df_city_agg = df.groupby('city')['avg_transaction_amount'].mean().reset_index()
+df_city_agg = df_city_agg.sort_values(by='avg_transaction_amount', ascending=False)
+fig2 = px.bar(
+    df_city_agg,
+    x='city',
+    y='avg_transaction_amount',
+    title='Average Transaction Amount by City',
+    labels={'city': 'City', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 3: Customer Spending Distribution
+# Scatter plot of first_name vs avg_transaction_amount
+fig3 = px.scatter(
+    df,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Customer Spending Distribution',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)",0,False,1.0,True,"This chart is a scatter plot of first_name (categorical) versus avg_transaction_amount. The stated purpose is to highlight outliers or clusters in spending behavior, which corresponds to the Find Anomalies task in Saket et al. (2019). For Find Anomalies, scatterplot is the best-fit type, so encoding_appropriateness is 1.0. Even if interpreted as Characterize Distribution, scatter is equally supported as one of the preferred encodings. The rationale names only columns present and makes a plausible claim about the data (distribution and outliers among the top customers), so rationale_soundness is true."
+4,List the 20 accounts with the earliest start date.,1,bar,"[""account_type""]","The EDA indicates 'account_type' is a low-cardinality categorical variable with 'Business' being the majority. A bar chart effectively visualizes this distribution, providing context on the composition of the 20 accounts identified.","import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+df['balance_usd'] = pd.to_numeric(df['balance_usd'], errors='coerce')
+
+fig1 = px.bar(df, x='account_type', title='Distribution of Account Types')
+
+fig2 = px.histogram(df, x='balance_usd', title='Distribution of Account Balances')
+
+fig3 = px.bar(df, x='account_type', y='balance_usd', title='Account Balance by Account Type', aggregation_function='mean')",2,True,1.0,True,"This chart serves Characterize Distribution: it shows how the 20 earliest-start accounts are distributed across account_type. The anchor table lists Bar as a best-fit type for Characterize Distribution (alongside Scatter, with no significant accuracy difference). Therefore encoding_appropriateness = 1.0. The rationale is sound: it names account_type from columns_used, correctly calls it a low-cardinality categorical variable, and ties the bar chart to displaying that distribution for these accounts."
+4,List the 20 accounts with the earliest start date.,2,histogram,"[""balance_usd""]","Although 'balance_usd' is stored as an object, it represents numeric financial data. A histogram will reveal the spread and central tendency of balances across the 20 accounts, offering insight into the financial profile of this cohort.","import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+df['balance_usd'] = pd.to_numeric(df['balance_usd'], errors='coerce')
+
+fig1 = px.bar(df, x='account_type', title='Distribution of Account Types')
+
+fig2 = px.histogram(df, x='balance_usd', title='Distribution of Account Balances')
+
+fig3 = px.bar(df, x='account_type', y='balance_usd', title='Account Balance by Account Type', aggregation_function='mean')",2,True,1.0,True,"This chart serves Characterize Distribution: the reader uses the histogram to see the spread of balance_usd across the 20 earliest-start accounts. The paper's table does not test histograms, so no empirical anchor line applies; I judge on distribution grounds instead. balance_usd is numeric (the code casts it from object to numeric), there are 20 rows, and balances plausibly have enough distinct values to make a histogram informative, so a distribution view is genuinely warranted. Thus encoding_appropriateness is 1.0. The rationale names balance_usd, is consistent with the code's numeric conversion, and gives a data-specific reason about the cohort's balance spread and central tendency, so rationale_soundness is true."
+4,List the 20 accounts with the earliest start date.,3,bar,"[""account_type"", ""balance_usd""]","This chart combines the categorical segmentation with the numeric value. It allows for a comparison of balance distributions or averages between different account types (e.g., Business vs others), adding depth to the analysis of the identified accounts.","import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+df['balance_usd'] = pd.to_numeric(df['balance_usd'], errors='coerce')
+
+fig1 = px.bar(df, x='account_type', title='Distribution of Account Types')
+
+fig2 = px.histogram(df, x='balance_usd', title='Distribution of Account Balances')
+
+fig3 = px.bar(df, x='account_type', y='balance_usd', title='Account Balance by Account Type', aggregation_function='mean')",2,True,1.0,True,"This chart serves the task of comparing average balances across account types (Compute Derived Value). The anchor table lists Bar as one of the best types for Compute Derived Value, so encoding is appropriate."
+5,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?",1,,null,,,0,True,0.0,False,"The agent produced no chart plan for this slot: chart_type is null, columns_used is 'null', and rationale is null. Per the rubric, a missing chart type means no encoding was chosen, so the chart cannot serve any analytic task. Even though the question might be interpreted as Retrieve Value or Find Extremum, the absence of a plan makes the encoding inappropriate. Therefore encoding_appropriateness is 0.0. Since the rationale is null and there are no columns used or claims to evaluate, rationale_soundness is false."
+5,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?",2,,null,,,0,True,0.0,False,"No chart plan was produced for this slot: chart_type is null, columns_used is null, and rationale is null. Per the grading rules, a missing chart_type means the agent provided no encoding for this chart, so it cannot serve any analytic task. The question asks for the amount and date of a specific customer's first transaction, which is a Retrieve Value task, but without a chosen chart type there is no encoding to score. Therefore encoding_appropriateness is 0.0 and rationale_soundness is false."
+5,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?",3,,null,,,0,True,0.0,False,"The chart_type is null, so the agent produced no plan for this chart slot. The question asks for the amount and date of the first transaction for the customer with the largest loan, which is a Retrieve Value task; however, since no encoding was chosen, the encoding appropriateness is necessarily 0.0 per the rubric. The rationale is null, so it cannot be grounded in the data, making rationale_soundness false."
+6,What are the top 5 cities by customer count?,1,bar,"[""city"", ""customer_count""]","A horizontal bar chart is the most effective way to compare discrete categories (cities) against a numeric metric (customer_count). Since the dataset contains exactly 5 cities, this chart directly answers the user's request to identify the top cities by displaying all available data points clearly.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', y='customer_count', title='Top 5 Cities by Customer Count', orientation='h')
+fig2 = px.pie(df, names='city', values='customer_count', title='Distribution of Customers Across Cities')
+fig3 = px.bar(df, x='city', y='customer_count', title='Customer Count Variance by City')",0,False,1.0,True,"This serves Find Extremum (top 5 cities by customer count) and Order. The anchor table states that Bar is the best and clearly preferred type for Find Extremum, and more accurate than Line for Order. The chosen chart_type is bar, so encoding_appropriateness is 1.0. The rationale is sound because it correctly identifies the data as containing discrete categories (cities) with a numeric metric (customer_count), notes the dataset has exactly 5 cities, and ties the chart choice to this specific data."
+6,What are the top 5 cities by customer count?,2,pie,"[""city"", ""customer_count""]","A pie chart visualizes the proportional contribution of each city to the total customer count. Given the small number of categories (5) and the tight clustering of values, this provides a quick overview of the relative market share of each city.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', y='customer_count', title='Top 5 Cities by Customer Count', orientation='h')
+fig2 = px.pie(df, names='city', values='customer_count', title='Distribution of Customers Across Cities')
+fig3 = px.bar(df, x='city', y='customer_count', title='Customer Count Variance by City')",0,False,0.5,True,"The question asks for the top 5 cities by customer count, which is an ordering/extremum task: the reader needs to identify which cities have the highest counts and their relative order. The anchor table states that for 'Find Extremum' a bar chart is clearly preferred, and for 'Order' a bar chart is more accurate than a line chart; pie charts were not tested for these tasks directly but are known to be less precise for comparing magnitudes. A pie chart can show proportional contributions, but it does not make the rank ordering as legible as a bar chart. Since pie is not the best-fit type but is not empirically shown to be significantly worse for this specific task, it earns a 0.5. The rationale correctly identifies the small number of categories (5) and the proportional market-share view, and it references the columns used, so it is sound."
+6,What are the top 5 cities by customer count?,3,bar,"[""city"", ""customer_count""]","A vertical bar chart offers an alternative perspective to the horizontal bar chart, emphasizing the magnitude of customer counts. It helps visualize the slight skew and low variance noted in the EDA, allowing for a direct comparison of the absolute numbers for each city.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', y='customer_count', title='Top 5 Cities by Customer Count', orientation='h')
+fig2 = px.pie(df, names='city', values='customer_count', title='Distribution of Customers Across Cities')
+fig3 = px.bar(df, x='city', y='customer_count', title='Customer Count Variance by City')",0,False,1.0,True,"The question asks for the top 5 cities by customer count, which is a Find Extremum / Order task. The anchor table lists Bar as the preferred type for Find Extremum and more accurate than Line for Order. The chosen chart_type is bar, so it is the best-fit type. The rationale is specific to this data, referencing the EDA and the columns used, and does not contradict the question or the chart code. Therefore encoding_appropriateness is 1.0 and rationale_soundness is true."
+7,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.",1,bar,"[""customer_id"", ""loan_amount""]","Although the dataset contains only one record, a bar chart effectively highlights the specific loan amount requested by the user for the identified customer, providing a clear visual anchor for the primary financial metric.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x=""customer_id"", y=""loan_amount"", title=""Loan Amount for Selected Customer"")
+fig2 = px.bar(df, x=""customer_id"", y=""balance_usd"", title=""Current Account Balance"")
+fig3 = px.bar(df, x=""customer_id"", y=""interest_rate"", title=""Interest Rate Applied"")",0,False,1.0,True,"The task is Retrieve Value: the reader wants to see the specific loan amount for the identified single customer. The anchor table lists Bar as a best-fit type (along with Pie) for Retrieve Value, so the chosen bar chart is appropriate. The rationale is sound because it explicitly references the single-record result set and the loan_amount column used by this chart, with no claims contradicting the data."
+7,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.",2,bar,"[""customer_id"", ""balance_usd""]","This chart visualizes the current account balance associated with the customer, directly addressing the user's request for account status details in a simple, interpretable format.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x=""customer_id"", y=""loan_amount"", title=""Loan Amount for Selected Customer"")
+fig2 = px.bar(df, x=""customer_id"", y=""balance_usd"", title=""Current Account Balance"")
+fig3 = px.bar(df, x=""customer_id"", y=""interest_rate"", title=""Interest Rate Applied"")",0,False,1.0,True,"The chart displays the current account balance for the customer(s) returned by the query. The analytic task is Retrieve Value, as the reader uses the chart to identify the balance figure. According to the anchor table, Bar is an accurate and preferred type for Retrieve Value (Bar/Pie both accurate). Therefore the bar encoding is a best-fit, earning 1.0. The rationale is grounded in the data: it names balance_usd, which appears in columns_used, and correctly states the chart shows the customer's balance."
+7,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.",3,bar,"[""customer_id"", ""interest_rate""]","This chart displays the interest rate for the loan, completing the 'loan details' portion of the user's request by visualizing the cost of borrowing for this specific transaction.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x=""customer_id"", y=""loan_amount"", title=""Loan Amount for Selected Customer"")
+fig2 = px.bar(df, x=""customer_id"", y=""balance_usd"", title=""Current Account Balance"")
+fig3 = px.bar(df, x=""customer_id"", y=""interest_rate"", title=""Interest Rate Applied"")",0,False,1.0,True,"This chart serves Retrieve Value: the reader looks up the interest rate for the identified largest-loan customer from the result set. Applying the anchor table, Retrieve Value is best served by Bar or Pie, with Bar preferred, so the bar encoding is appropriate. The rationale correctly targets this specific loan detail and uses the interest_rate column from columns_used, so it is grounded in the data rather than generic filler."
+8,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.",1,bar,"[""transaction_id"", ""amount_usd""]","The user explicitly requested the 10 highest-value transactions. A bar chart sorted by amount_usd effectively highlights the magnitude of each transaction, allowing for immediate identification of the largest values. Since there are only 10 rows, this chart will display all transactions ranked by value.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure amount_usd is numeric for plotting
+df['amount_usd'] = pd.to_numeric(df['amount_usd'], errors='coerce')
+
+# Chart 1: Top 10 Transactions by Amount
+top_10_df = df.nlargest(10, 'amount_usd').sort_values('amount_usd', ascending=True)
+fig1 = px.bar(top_10_df, x='transaction_id', y='amount_usd', title='Top 10 Transactions by Amount')
+
+# Chart 2: Transaction Amounts Over Time in January 2023
+# Filter for January 2023 if necessary, though the plan implies the data is already relevant or we plot all available dates
+# Assuming df contains the relevant data as per the plan's context
+fig2 = px.line(df, x='transaction_date', y='amount_usd', title='Transaction Amounts Over Time in January 2023')
+
+# Chart 3: Transaction Amount vs. Date
+fig3 = px.scatter(df, x='transaction_date', y='amount_usd', title='Transaction Amount vs. Date')",0,False,1.0,True,"This chart serves Find Extremum / Order: the user wants the 10 highest-value transactions, and the bar chart ranks transaction IDs by amount_usd. The anchor table lists Bar as the preferred type for both Find Extremum and Order, so bar is the best-fit encoding. The rationale correctly references the requested top-10 filter and the use of amount_usd, and matches the chart_code's nlargest/sort behavior. Therefore encoding_appropriateness = 1.0 and rationale_soundness = true."
+8,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.",2,line,"[""transaction_date"", ""amount_usd""]","The EDA summary suggests a line chart for time-series analysis. This visualization helps contextualize the high-value transactions within the timeline of January 2023, showing when the largest amounts occurred relative to other dates.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure amount_usd is numeric for plotting
+df['amount_usd'] = pd.to_numeric(df['amount_usd'], errors='coerce')
+
+# Chart 1: Top 10 Transactions by Amount
+top_10_df = df.nlargest(10, 'amount_usd').sort_values('amount_usd', ascending=True)
+fig1 = px.bar(top_10_df, x='transaction_id', y='amount_usd', title='Top 10 Transactions by Amount')
+
+# Chart 2: Transaction Amounts Over Time in January 2023
+# Filter for January 2023 if necessary, though the plan implies the data is already relevant or we plot all available dates
+# Assuming df contains the relevant data as per the plan's context
+fig2 = px.line(df, x='transaction_date', y='amount_usd', title='Transaction Amounts Over Time in January 2023')
+
+# Chart 3: Transaction Amount vs. Date
+fig3 = px.scatter(df, x='transaction_date', y='amount_usd', title='Transaction Amount vs. Date')",0,False,0.5,True,"This chart serves Find Extremum: a reader uses the line over transaction_date and amount_usd to see when the largest transaction amounts occurred in January 2023. Applying the Find Extremum anchor, Bar is the preferred and faster type, while Line is not explicitly significantly worse for accuracy, so encoding_appropriateness is 0.5. The rationale is sound because it ties the line chart to this dataset's date/amount timeline and the goal of locating largest amounts, matching the columns used."
+8,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.",3,scatter,"[""transaction_date"", ""amount_usd""]","A scatter plot provides an alternative view to the line chart, emphasizing individual data points rather than trends. This is useful for spotting outliers or specific high-value events on particular dates without the connecting lines potentially obscuring the discrete nature of the transactions.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure amount_usd is numeric for plotting
+df['amount_usd'] = pd.to_numeric(df['amount_usd'], errors='coerce')
+
+# Chart 1: Top 10 Transactions by Amount
+top_10_df = df.nlargest(10, 'amount_usd').sort_values('amount_usd', ascending=True)
+fig1 = px.bar(top_10_df, x='transaction_id', y='amount_usd', title='Top 10 Transactions by Amount')
+
+# Chart 2: Transaction Amounts Over Time in January 2023
+# Filter for January 2023 if necessary, though the plan implies the data is already relevant or we plot all available dates
+# Assuming df contains the relevant data as per the plan's context
+fig2 = px.line(df, x='transaction_date', y='amount_usd', title='Transaction Amounts Over Time in January 2023')
+
+# Chart 3: Transaction Amount vs. Date
+fig3 = px.scatter(df, x='transaction_date', y='amount_usd', title='Transaction Amount vs. Date')",0,False,1.0,True,"This chart serves the task of Find Anomalies: the rationale explicitly says it is for spotting outliers or high-value events on particular dates. The anchor table states Scatterplot is best for Find Anomalies. Therefore encoding_appropriateness is 1.0. The rationale is sound: it references columns used (transaction_date, amount_usd implicitly), makes a data-specific claim about discrete transactions and high-value events, and does not invent columns or properties."
+9,Which merchant city has the highest total transaction amount?,1,bar,"[""city""]","The dataset contains only one categorical column 'city' with a single unique value. A bar chart is the most appropriate way to visualize the frequency of this single category, confirming the data presence as suggested by the EDA.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', title='Count of Records by City')
+fig2 = px.pie(df, names='city', title='Distribution of City Records')
+fig3 = px.bar(df, x='city', title='City Frequency Overview')",0,False,0.0,True,"The question asks which merchant city has the highest total transaction amount, which is a Find Extremum task. The planned chart is a bar chart of city frequencies (counts), not a bar chart of total transaction amounts per city. Although bar is the preferred type for Find Extremum, this chart does not encode the transaction amount at all, so it cannot answer the question. The encoding is significantly worse than a bar chart that shows the relevant measure. Therefore, encoding_appropriateness is 0.0. The rationale is internally consistent: it accurately notes the city column has a single unique value and states the chart visualizes frequency. It is specific to this dataset and not generic filler, so rationale_soundness is true."
+9,Which merchant city has the highest total transaction amount?,2,pie,"[""city""]","A pie chart provides an alternative view of the categorical distribution. Since there is only one city ('North Robert'), the pie chart will show a single slice representing 100% of the data, reinforcing the low cardinality noted in the EDA.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', title='Count of Records by City')
+fig2 = px.pie(df, names='city', title='Distribution of City Records')
+fig3 = px.bar(df, x='city', title='City Frequency Overview')",0,False,0.0,True,"The task is Find Extremum: the question asks which merchant city has the highest total transaction amount. The anchor table for Find Extremum says a bar chart is preferred. The planned chart is a pie over the city column only, with no transaction amount encoded; it cannot show the extremum of total transaction amounts. The rationale itself describes a distribution of city records rather than a total-amount comparison. Therefore the encoding is inappropriate for the task."
+9,Which merchant city has the highest total transaction amount?,3,bar,"[""city""]","As the dataset lacks transaction amount data and contains only one row, a second bar chart serves as a redundant but valid visualization of the available categorical data. It highlights that no further aggregation or comparison is possible with the current columns.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', title='Count of Records by City')
+fig2 = px.pie(df, names='city', title='Distribution of City Records')
+fig3 = px.bar(df, x='city', title='City Frequency Overview')",0,False,1.0,False,"The original question asks for the city with the highest total transaction amount, which is a Find Extremum task. The planned chart_type is bar, and the anchor table states that bar is the preferred encoding for Find Extremum. Although the chart only uses the city column and the rationale claims transaction amount data is absent, the bar type itself is still the best-fit type for the extremum task, so encoding_appropriateness is 1.0. The rationale is unsound because it claims the dataset lacks transaction amount data, which is inconsistent with the question and the fact that the chart_code does not reference any amount column."
+10,I need a dataset of the average loan amount by city in 2024?,1,histogram,"[""average_loan_amount""]","Since 'average_loan_amount' is numeric (though stored as object), a histogram is the best way to visualize the overall distribution, identify central tendencies, and detect outliers across the 3,569 cities.","import plotly.express as px
+import plotly.graph_objects as go
+
+df['average_loan_amount'] = pd.to_numeric(df['average_loan_amount'], errors='coerce')
+df_clean = df.dropna(subset=['average_loan_amount'])
+
+fig1 = px.histogram(df_clean, x='average_loan_amount', title='Distribution of Average Loan Amounts')
+
+top_10_df = df_clean.nlargest(10, 'average_loan_amount')
+fig2 = px.bar(top_10_df, x='city', y='average_loan_amount', title='Top 10 Cities by Average Loan Amount')
+
+sorted_df = df_clean.sort_values('average_loan_amount')
+fig3 = px.scatter(sorted_df, x='city', y='average_loan_amount', title='Average Loan Amount by City (Sorted)')",0,False,1.0,True,"This chart serves Characterize Distribution because the histogram is intended to show the overall distribution of average loan amounts across cities. Histogram was not tested in the anchor table, so I scored on general distribution grounds: 'average_loan_amount' is a numeric column with thousands of distinct values across 3,569 cities, so a histogram provides a meaningful distribution view that would not be redundant with a bar chart of the same data. The encoding is appropriate for this task."
+10,I need a dataset of the average loan amount by city in 2024?,2,bar,"[""city"", ""average_loan_amount""]","With 3,569 unique cities, a full bar chart is unreadable. Filtering for the top 10 allows for a clear comparison of the highest average loan amounts, providing actionable insight into high-value locations.","import plotly.express as px
+import plotly.graph_objects as go
+
+df['average_loan_amount'] = pd.to_numeric(df['average_loan_amount'], errors='coerce')
+df_clean = df.dropna(subset=['average_loan_amount'])
+
+fig1 = px.histogram(df_clean, x='average_loan_amount', title='Distribution of Average Loan Amounts')
+
+top_10_df = df_clean.nlargest(10, 'average_loan_amount')
+fig2 = px.bar(top_10_df, x='city', y='average_loan_amount', title='Top 10 Cities by Average Loan Amount')
+
+sorted_df = df_clean.sort_values('average_loan_amount')
+fig3 = px.scatter(sorted_df, x='city', y='average_loan_amount', title='Average Loan Amount by City (Sorted)')",0,False,1.0,True,"This serves Find Extremum (and Order) because the reader wants to identify cities with the highest average loan amounts. The anchor table says Find Extremum -> Bar is preferred and fastest. The plan chose a bar chart of the top 10 cities, which directly supports that task. Therefore encoding_appropriateness = 1.0. Rationale: The rationale names only columns in columns_used, claims a specific number of unique cities, and explains why a top-10 filter is needed, grounded in this data. No contradiction with chart_code. So rationale_soundness = true."
+10,I need a dataset of the average loan amount by city in 2024?,3,scatter,"[""city"", ""average_loan_amount""]","A scatter plot with cities sorted by loan amount on the x-axis and amounts on the y-axis can reveal trends or clusters in the data, helping to visualize the range and spread of loan values across different geographic locations.","import plotly.express as px
+import plotly.graph_objects as go
+
+df['average_loan_amount'] = pd.to_numeric(df['average_loan_amount'], errors='coerce')
+df_clean = df.dropna(subset=['average_loan_amount'])
+
+fig1 = px.histogram(df_clean, x='average_loan_amount', title='Distribution of Average Loan Amounts')
+
+top_10_df = df_clean.nlargest(10, 'average_loan_amount')
+fig2 = px.bar(top_10_df, x='city', y='average_loan_amount', title='Top 10 Cities by Average Loan Amount')
+
+sorted_df = df_clean.sort_values('average_loan_amount')
+fig3 = px.scatter(sorted_df, x='city', y='average_loan_amount', title='Average Loan Amount by City (Sorted)')",0,False,1.0,True,"The chart is a scatterplot with city on the x-axis and average loan amount on the y-axis, with cities sorted by amount. This serves Find Anomalies: readers can spot cities with unusually high or low average loan amounts. According to the anchor table, scatterplot is the best-fit type for Find Anomalies. Therefore encoding_appropriateness = 1.0. The rationale names the columns used (city, average_loan_amount) and accurately describes the sorting and the geographic context, so it is sound."
+11,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.",1,,null,,,0,True,0.0,False,"The planned chart has no chart_type, columns_used, or rationale, meaning the agent produced no plan for this slot. The underlying question is a filtering/retrieval task (finding accounts below average spending), but without any chosen encoding there is nothing to score against the anchor table. Per the rubric, a missing chart_type yields encoding_appropriateness 0.0 and rationale_soundness false."
+11,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.",2,,null,,,0,True,0.0,False,"The planned chart has null chart_type, columns_used, and rationale, meaning no plan was produced for this slot. Per the grading rules, a missing or null chart_type receives encoding_appropriateness 0.0 and rationale_soundness false."
+11,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.",3,,null,,,0,True,0.0,False,"The chart plan is entirely missing (chart_type, columns_used, and rationale are all null). There is no chosen encoding to evaluate against any analytic task. Per the rubric, a missing or null chart_type means the agent produced no plan for this slot, so encoding_appropriateness is 0.0 and rationale_soundness is false."
+12,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city",1,bar,"[""city"", ""credit_card_customers_count""]","The user requested the number of credit card customers per city. Since the 'city' column has high cardinality (25,169 unique values), a full bar chart would be unreadable. A bar chart of the top 10 cities effectively highlights the locations with the highest concentration of credit card holders, addressing the core of the user's request while managing data sparsity.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Chart 1: Top 10 Cities by Credit Card Customer Count
+top_10_cities = df.groupby('city')['credit_card_customers_count'].sum().nlargest(10).reset_index()
+fig1 = px.bar(top_10_cities, x='city', y='credit_card_customers_count', title='Top 10 Cities by Credit Card Customer Count')
+
+# Chart 2: Distribution of Credit Card Customers Across Cities
+fig2 = px.histogram(df, x='credit_card_customers_count', title='Distribution of Credit Card Customers Across Cities')
+
+# Chart 3: Missing Values in Average Loan Amount
+# Convert avg_loan_amount to numeric, coercing errors to NaN to handle object type
+numeric_loan_amount = pd.to_numeric(df['avg_loan_amount'], errors='coerce')
+missing_count = numeric_loan_amount.isna().sum()
+non_missing_count = numeric_loan_amount.notna().sum()
+
+missing_data = pd.DataFrame({
+    'Status': ['Missing', 'Non-Missing'],
+    'Count': [missing_count, non_missing_count]
+})
+
+fig3 = px.bar(missing_data, x='Status', y='Count', title='Missing Values in Average Loan Amount')",0,False,1.0,True,"This serves Find Extremum (identifying cities with the highest credit card customer counts), as the plan explicitly focuses on the top 10 cities. The anchor table lists Bar as the preferred type for Find Extremum, so encoding_appropriateness is 1.0. The rationale names both columns used, cites the actual high cardinality of city (25k values), and explains why a subset is needed, so it is grounded in this dataset."
+12,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city",2,histogram,"[""credit_card_customers_count""]","The EDA summary notes that 'credit_card_customers_count' is heavily skewed towards zero with a mean of ~1.03. A histogram is the most appropriate visualization to show this distribution, revealing how many cities have 0, 1, 2, or more customers, which provides context to the 'number of distinct customers' request.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Chart 1: Top 10 Cities by Credit Card Customer Count
+top_10_cities = df.groupby('city')['credit_card_customers_count'].sum().nlargest(10).reset_index()
+fig1 = px.bar(top_10_cities, x='city', y='credit_card_customers_count', title='Top 10 Cities by Credit Card Customer Count')
+
+# Chart 2: Distribution of Credit Card Customers Across Cities
+fig2 = px.histogram(df, x='credit_card_customers_count', title='Distribution of Credit Card Customers Across Cities')
+
+# Chart 3: Missing Values in Average Loan Amount
+# Convert avg_loan_amount to numeric, coercing errors to NaN to handle object type
+numeric_loan_amount = pd.to_numeric(df['avg_loan_amount'], errors='coerce')
+missing_count = numeric_loan_amount.isna().sum()
+non_missing_count = numeric_loan_amount.notna().sum()
+
+missing_data = pd.DataFrame({
+    'Status': ['Missing', 'Non-Missing'],
+    'Count': [missing_count, non_missing_count]
+})
+
+fig3 = px.bar(missing_data, x='Status', y='Count', title='Missing Values in Average Loan Amount')",0,False,1.0,True,"The chart serves Characterize Distribution: it shows how credit_card_customers_count is spread across cities. The empirical anchor table lists Bar or Scatter as best for this task, but histogram was not tested in that study, so I applied the distribution-grounds rule instead. The binned column is numeric (a count), is not categorical or an identifier, and the rationale indicates it is skewed with a mean around 1.03, meaning there is enough spread and enough rows to benefit from a distribution view. A histogram is therefore an appropriate and well-chosen encoding for this task."
+12,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city",3,bar,"[""avg_loan_amount""]","The user also requested the average loan amount per city. However, the EDA summary indicates that 'avg_loan_amount' has a high null rate (~42.6%) and is stored as an object type. Before attempting to visualize averages, it is critical to visualize the extent of missing data. A bar chart showing the count of missing vs. non-missing values informs the user about the reliability and availability of the loan amount data.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Chart 1: Top 10 Cities by Credit Card Customer Count
+top_10_cities = df.groupby('city')['credit_card_customers_count'].sum().nlargest(10).reset_index()
+fig1 = px.bar(top_10_cities, x='city', y='credit_card_customers_count', title='Top 10 Cities by Credit Card Customer Count')
+
+# Chart 2: Distribution of Credit Card Customers Across Cities
+fig2 = px.histogram(df, x='credit_card_customers_count', title='Distribution of Credit Card Customers Across Cities')
+
+# Chart 3: Missing Values in Average Loan Amount
+# Convert avg_loan_amount to numeric, coercing errors to NaN to handle object type
+numeric_loan_amount = pd.to_numeric(df['avg_loan_amount'], errors='coerce')
+missing_count = numeric_loan_amount.isna().sum()
+non_missing_count = numeric_loan_amount.notna().sum()
+
+missing_data = pd.DataFrame({
+    'Status': ['Missing', 'Non-Missing'],
+    'Count': [missing_count, non_missing_count]
+})
+
+fig3 = px.bar(missing_data, x='Status', y='Count', title='Missing Values in Average Loan Amount')",0,False,1.0,True,"This chart serves the task of characterizing the distribution of missingness in the avg_loan_amount column. The anchor table for 'Characterize Distribution' lists Bar as an accurate choice, alongside Scatter, with no significant accuracy difference. The bar chart with two categories (Missing vs. Non-Missing) clearly shows the proportion of missing data, so the encoding is appropriate. Thus encoding_appropriateness is 1.0. The rationale is sound: it names the column avg_loan_amount, which appears in columns_used, and correctly describes the data-level concern (high null rate and object type) and explains why visualizing missingness is a necessary preliminary step. The rationale is tied to this specific data, not generic chart benefits."
+13,List all the transactions made by account in Amybury,1,,null,,,0,True,0.0,False,"The question asks to list transactions by account in Amybury, but the planned chart has chart_type null, columns_used null, and rationale null. No chart type or encoding was planned for this slot, so no analytic task can be matched to an anchor. Because a missing or null chart_type means the agent produced no plan, encoding_appropriateness is 0.0 and rationale_soundness is false."
+13,List all the transactions made by account in Amybury,2,,null,,,0,True,0.0,False,"The planned chart has chart_type null, columns_used null, and rationale null, meaning the agent produced no plan for this slot. Therefore encoding_appropriateness is 0.0 and rationale_soundness is false."
+13,List all the transactions made by account in Amybury,3,,null,,,0,True,0.0,False,"The agent produced no chart plan (chart_type is null). There is no encoding to evaluate. Per the rubric, a missing chart_type yields encoding_appropriateness 0.0 and rationale_soundness false."
+14,What was the percentage growth in the total value of loans started between 2022 and 2023?,1,,null,,,0,True,0.0,False,"The chart plan is missing entirely: chart_type is null, columns_used is null, and rationale is null. No chart was planned for this slot. The original question asks for percentage growth in total value of loans between two years, which would be a Compute Derived Value task, but since no chart type is specified, there is nothing to evaluate against the task-effectiveness anchor. Per the rules, a null chart_type scores 0.0 for encoding_appropriateness and rationale_soundness is false."
+14,What was the percentage growth in the total value of loans started between 2022 and 2023?,2,,null,,,0,True,0.0,False,"The chart has no plan: chart_type is null, columns_used is null, and rationale is null. The analytic task from the question is Compute Derived Value (percentage growth in loan values), but with no encoding chosen, the best-fit type (bar or pie) is not selected. Per rubric, a missing chart type scores 0.0 for encoding_appropriateness. The rationale is null, so it cannot be grounded in the result set; rationale_soundness is false."
+14,What was the percentage growth in the total value of loans started between 2022 and 2023?,3,,null,,,0,True,0.0,False,"The planned chart has a null chart_type, null columns_used, null rationale, and null chart_code, indicating the agent produced no plan for this chart slot. Since there is no encoding to evaluate, the chart cannot serve any analytic task from the anchor table. Per the rules, a missing chart_type receives encoding_appropriateness 0.0 and rationale_soundness false."
+15,In what year was account ACCT3UBMZFGJX88 opened?,1,bar,"[""open_year""]",The dataset contains a single categorical value for 'open_year'. A bar chart effectively highlights this specific value (2025) as requested by the user.,"import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='open_year', y=df.index, title='Account Opening Year for ACCT3UBMZFGJX88')
+fig2 = px.pie(df, names='open_year', title='Distribution of Account Opening Year')
+fig3 = px.bar(df, x='open_year', y=df.index, title='Frequency of Account Opening Year')",0,False,1.0,True,"Task: Retrieve Value — the user asks for the opening year of a specific account, i.e. the value of open_year. Anchor: Retrieve Value => Bar or Pie, both more accurate than Line. A bar chart is therefore a best-fit encoding. Rationale names open_year (in columns_used), references the single value in the result set, and explains why a bar highlights that value; this is data-specific, not generic."
+15,In what year was account ACCT3UBMZFGJX88 opened?,2,pie,"[""open_year""]",A pie chart is suitable for low-cardinality categorical data. It visually represents that 100% of the data corresponds to the year 2025.,"import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='open_year', y=df.index, title='Account Opening Year for ACCT3UBMZFGJX88')
+fig2 = px.pie(df, names='open_year', title='Distribution of Account Opening Year')
+fig3 = px.bar(df, x='open_year', y=df.index, title='Frequency of Account Opening Year')",0,False,1.0,True,"This serves Retrieve Value: the user asks for the specific year the account was opened. The anchor table lists 'Retrieve Value -> Bar or Pie; both more accurate than Line', so pie is a best-fit type. The rationale explicitly references the data's cardinality (one year) and the 100% slice, which matches the single-row result set, so it is sound."
+15,In what year was account ACCT3UBMZFGJX88 opened?,3,bar,"[""open_year""]","This chart reinforces the finding from the EDA that there is only one unique value in the 'open_year' column, providing a clear visual confirmation of the account's opening year.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='open_year', y=df.index, title='Account Opening Year for ACCT3UBMZFGJX88')
+fig2 = px.pie(df, names='open_year', title='Distribution of Account Opening Year')
+fig3 = px.bar(df, x='open_year', y=df.index, title='Frequency of Account Opening Year')",0,False,1.0,True,"The question asks for the year a specific account was opened, which is a Retrieve Value task. The anchor table states Bar or Pie are both more accurate than Line for Retrieve Value, so Bar is a best-fit type. The plan uses a bar chart over open_year, which directly encodes the value being retrieved. The rationale names open_year, which is in columns_used, and its claim that there is only one unique value is consistent with a query for a single account."
+16,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?",1,bar,"[""first_name"", ""last_name"", ""total_spending""]","Although the dataset contains only one record, a bar chart is the standard visualization for comparing categorical entities (customers) against a numerical metric (spending). It visually highlights the single customer's spending level.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_spending is numeric for plotting
+df['total_spending'] = pd.to_numeric(df['total_spending'], errors='coerce')
+
+# Chart 1: Total Spending by Customer (Bar)
+fig1 = px.bar(df, x='first_name', y='total_spending', title='Total Spending by Customer')
+
+# Chart 2: Spending Distribution (Pie)
+fig2 = px.pie(df, values='total_spending', names='first_name', title='Spending Distribution')
+
+# Chart 3: Customer Spending Overview (Bar)
+fig3 = px.bar(df, x='customer_id', y='total_spending', title='Customer Spending Overview')",0,False,1.0,True,"This serves Find Extremum: the question asks which customer had the lowest total transaction spending. The anchor table lists bar as the preferred and faster type for Find Extremum, so the chosen bar chart is the best-fit encoding. Even though the result set contains only one record, the bar still encodes the customer and spending value legibly. The rationale is sound: it names only columns in columns_used, correctly notes the single-record result set, and explains why a bar highlights that customer's spending."
+16,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?",2,pie,"[""first_name"", ""last_name"", ""total_spending""]","A pie chart represents the proportion of total spending. With a single customer, this will show 100% share, visually confirming that this customer constitutes the entirety of the dataset's spending.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_spending is numeric for plotting
+df['total_spending'] = pd.to_numeric(df['total_spending'], errors='coerce')
+
+# Chart 1: Total Spending by Customer (Bar)
+fig1 = px.bar(df, x='first_name', y='total_spending', title='Total Spending by Customer')
+
+# Chart 2: Spending Distribution (Pie)
+fig2 = px.pie(df, values='total_spending', names='first_name', title='Spending Distribution')
+
+# Chart 3: Customer Spending Overview (Bar)
+fig3 = px.bar(df, x='customer_id', y='total_spending', title='Customer Spending Overview')",0,False,0.0,True,"This serves Find Extremum: the question asks for the customer with the lowest total transaction spending. The anchor table says Find Extremum -> Bar is the preferred and clearly superior type; Pie is not a recommended encoding for extrema and, with a single slice, it cannot support comparison or extreme-value reading, so it is significantly worse. Therefore encoding_appropriateness is 0.0. The rationale is grounded in the result set (a single customer), references columns in columns_used, and makes a data-specific claim rather than generic filler, so rationale_soundness is true."
+16,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?",3,bar,"[""customer_id"", ""total_spending""]",Using the unique customer_id as the categorical axis provides a precise identification of the record. This bar chart reinforces the specific identity of the customer associated with the spending value.,"import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_spending is numeric for plotting
+df['total_spending'] = pd.to_numeric(df['total_spending'], errors='coerce')
+
+# Chart 1: Total Spending by Customer (Bar)
+fig1 = px.bar(df, x='first_name', y='total_spending', title='Total Spending by Customer')
+
+# Chart 2: Spending Distribution (Pie)
+fig2 = px.pie(df, values='total_spending', names='first_name', title='Spending Distribution')
+
+# Chart 3: Customer Spending Overview (Bar)
+fig3 = px.bar(df, x='customer_id', y='total_spending', title='Customer Spending Overview')",0,False,1.0,True,"This chart serves Find Extremum: the question asks which customer had the lowest total transaction spending, i.e., identify the minimum value. The plan chose a bar chart with customer_id on the x-axis and total_spending on the y-axis. According to the empirical anchor, Find Extremum is best supported by a bar chart, which is faster and preferred for this task, so the encoding is the best fit. The rationale names customer_id, which appears in columns_used, and describes using it to precisely identify the record; this is consistent with chart_code, which plots customer_id on the x-axis. The rationale is tied to this data rather than being generic filler, so it is sound."
+17,List the distinct merchant cities where transactions occurred during August 2024,1,bar,"[""city""]","Although the EDA indicates high cardinality with unique values, a bar chart of the top 10 most frequent cities is the standard approach to visualize categorical distribution. It provides a readable summary of the most common locations, adhering to the constraint of using only the 'city' column.","import plotly.express as px
+import plotly.graph_objects as go
+
+top_10_cities = df['city'].value_counts().head(10).reset_index()
+top_10_cities.columns = ['city', 'count']
+fig1 = px.bar(top_10_cities, x='city', y='count', title='Top 10 Most Frequent Merchant Cities')
+
+top_5_cities = df['city'].value_counts().head(5).reset_index()
+top_5_cities.columns = ['city', 'count']
+fig2 = px.pie(top_5_cities, names='city', values='count', title='Distribution of Top 5 Merchant Cities')
+
+alphabetical_sample = df['city'].drop_duplicates().sort_values().head(20).reset_index()
+fig3 = px.bar(alphabetical_sample, x='city', y='city', title='Frequency of Merchant Cities (Alphabetical Sample)')
+fig3.update_yaxes(visible=False)",0,False,1.0,True,"This chart is a bar chart of the top 10 most frequent merchant cities, so a reader would use it to identify the most common cities and compare their relative frequencies. This serves the tasks of Find Extremum (finding the city with the most transactions) and Characterize Distribution (showing the frequency distribution of a categorical variable). According to Saket et al., Bar is the preferred type for Find Extremum and is tied for best with Scatter for Characterize Distribution, so the bar encoding is highly appropriate. Score: 1.0."
+17,List the distinct merchant cities where transactions occurred during August 2024,2,pie,"[""city""]","A pie chart effectively shows the proportion of the top 5 cities relative to the total. This complements the bar chart by offering a different perspective on the categorical data distribution, limited to the most significant entries to maintain readability.","import plotly.express as px
+import plotly.graph_objects as go
+
+top_10_cities = df['city'].value_counts().head(10).reset_index()
+top_10_cities.columns = ['city', 'count']
+fig1 = px.bar(top_10_cities, x='city', y='count', title='Top 10 Most Frequent Merchant Cities')
+
+top_5_cities = df['city'].value_counts().head(5).reset_index()
+top_5_cities.columns = ['city', 'count']
+fig2 = px.pie(top_5_cities, names='city', values='count', title='Distribution of Top 5 Merchant Cities')
+
+alphabetical_sample = df['city'].drop_duplicates().sort_values().head(20).reset_index()
+fig3 = px.bar(alphabetical_sample, x='city', y='city', title='Frequency of Merchant Cities (Alphabetical Sample)')
+fig3.update_yaxes(visible=False)",0,False,1.0,True,"The chart is a pie chart showing the relative proportions of the top 5 merchant cities by transaction count. A reader would use this to visually compare the share of each frequent city against the total, which corresponds to the 'Compute Derived Value' task (computing proportions). The anchor table states that for Compute Derived Value, Pie or Bar are best-fit encodings, with Line significantly worse. Therefore, the pie chart is an appropriate and best-fit encoding for this task. The rationale explicitly mentions showing the proportion of top 5 cities relative to the total, aligns with the data and the chart type, and does not misstate any property of the data."
+17,List the distinct merchant cities where transactions occurred during August 2024,3,bar,"[""city""]","Given the uniform distribution noted in the EDA, a bar chart displaying a sample of cities (e.g., first 20 alphabetically) helps verify the data structure and confirms the lack of dominant outliers, providing a visual check of the dataset's composition.","import plotly.express as px
+import plotly.graph_objects as go
+
+top_10_cities = df['city'].value_counts().head(10).reset_index()
+top_10_cities.columns = ['city', 'count']
+fig1 = px.bar(top_10_cities, x='city', y='count', title='Top 10 Most Frequent Merchant Cities')
+
+top_5_cities = df['city'].value_counts().head(5).reset_index()
+top_5_cities.columns = ['city', 'count']
+fig2 = px.pie(top_5_cities, names='city', values='count', title='Distribution of Top 5 Merchant Cities')
+
+alphabetical_sample = df['city'].drop_duplicates().sort_values().head(20).reset_index()
+fig3 = px.bar(alphabetical_sample, x='city', y='city', title='Frequency of Merchant Cities (Alphabetical Sample)')
+fig3.update_yaxes(visible=False)",0,False,0.5,False,"The chart is intended to inspect merchant city values for outliers or unusual distribution, which maps to the Find Anomalies task. The anchor table recommends scatterplot for anomalies and identifies line as worst; bar is not singled out as significantly worse. However, the chart uses only the 'city' column and a sample of distinct cities without a numeric frequency, so it does not actually display any anomaly information. Encoding appropriateness is 0.5 because bar is a neutral type for anomaly detection, but the chosen encoding is questionable."
+18,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024",1,,null,,,0,True,0.0,False,"The task is Compute Derived Value: the question asks for the difference between a customer's total spending in 2023 and 2024. The anchor states Pie or Bar is best for derived values. However, the agent provided no chart plan (chart_type null), so no encoding was selected. A missing plan cannot be appropriate, so encoding_appropriateness is 0.0. The rationale is also null, so it cannot be grounded in the data; rationale_soundness is false."
+18,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024",2,,null,,,0,True,0.0,False,"The task is Compute Derived Value (difference between total spending in 2023 and 2024 for a specific customer). However, the agent produced no plan for this chart slot: chart_type is null, columns_used is null, and rationale is null. Per rubric, a missing chart_type scores 0.0 for encoding appropriateness and false for rationale soundness."
+18,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024",3,,null,,,0,True,0.0,False,"The task is Compute Derived Value: the question asks for the difference between two spending totals. However, the chart_type is null, meaning the agent produced no plan for this chart slot. There is no encoding to evaluate, and no rationale is provided. Therefore, encoding_appropriateness is 0.0 and rationale_soundness is false."
+19,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,1,bar,"[""total_amount_spent""]","Although the dataset contains only a single data point, a bar chart is a standard and clear way to visualize a single monetary value, providing a visual magnitude for the total amount spent.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure the column is numeric for plotting
+df['total_amount_spent'] = pd.to_numeric(df['total_amount_spent'], errors='coerce')
+
+# Chart 1: Bar chart for Total Amount Spent
+fig1 = px.bar(df, y='total_amount_spent', title='Total Amount Spent by Account ACCKHKAFZ6TWR9O')
+
+# Chart 2: Pie chart for Composition of Total Spending
+# Since there is only one value, we create a dummy category for the pie chart
+fig2 = px.pie(df, values='total_amount_spent', names=['Total Spending'], title='Composition of Total Spending')
+
+# Chart 3: Histogram for Distribution of Total Amount Spent
+fig3 = px.histogram(df, x='total_amount_spent', nbins=1, title='Distribution of Total Amount Spent')",0,False,1.0,True,"The analytic task is Retrieve Value: the question asks for a single monetary amount spent by a specific account at a specific merchant. The anchor from Saket et al. (2019) states that for Retrieve Value, bar and pie are both more accurate than line, with bar being an appropriate choice. The plan selects a bar chart using the total_amount_spent column, which is directly relevant to the single value being retrieved. The rationale explicitly mentions the single data point and justifies the bar chart for showing magnitude, which is grounded in this dataset. Thus encoding_appropriateness is 1.0. The rationale names the correct column and does not make unsupported claims, so rationale_soundness is true."
+19,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,2,pie,"[""total_amount_spent""]","A pie chart with a single slice visually represents the entirety of the spending for this specific account, confirming that the total amount is the sole component of the query result.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure the column is numeric for plotting
+df['total_amount_spent'] = pd.to_numeric(df['total_amount_spent'], errors='coerce')
+
+# Chart 1: Bar chart for Total Amount Spent
+fig1 = px.bar(df, y='total_amount_spent', title='Total Amount Spent by Account ACCKHKAFZ6TWR9O')
+
+# Chart 2: Pie chart for Composition of Total Spending
+# Since there is only one value, we create a dummy category for the pie chart
+fig2 = px.pie(df, values='total_amount_spent', names=['Total Spending'], title='Composition of Total Spending')
+
+# Chart 3: Histogram for Distribution of Total Amount Spent
+fig3 = px.histogram(df, x='total_amount_spent', nbins=1, title='Distribution of Total Amount Spent')",0,False,1.0,True,"The task is Retrieve Value: the reader wants to know the total amount spent by a specific account. The anchor table for Retrieve Value states 'Bar or Pie; both more accurate than Line', so a pie chart is one of the best-fit types. The chosen pie chart with a single slice encodes that total, and the rationale correctly notes the single-slice nature because the result set contains exactly one total amount. The rationale names the used column (total_amount_spent) and is grounded in this specific data."
+19,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,3,histogram,"[""total_amount_spent""]","A histogram with a single bin illustrates the frequency of the specific spending value, reinforcing that this is a unique, singular data point for the requested account.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure the column is numeric for plotting
+df['total_amount_spent'] = pd.to_numeric(df['total_amount_spent'], errors='coerce')
+
+# Chart 1: Bar chart for Total Amount Spent
+fig1 = px.bar(df, y='total_amount_spent', title='Total Amount Spent by Account ACCKHKAFZ6TWR9O')
+
+# Chart 2: Pie chart for Composition of Total Spending
+# Since there is only one value, we create a dummy category for the pie chart
+fig2 = px.pie(df, values='total_amount_spent', names=['Total Spending'], title='Composition of Total Spending')
+
+# Chart 3: Histogram for Distribution of Total Amount Spent
+fig3 = px.histogram(df, x='total_amount_spent', nbins=1, title='Distribution of Total Amount Spent')",0,False,0.0,True,"This chart serves Retrieve Value: the user asks for a specific amount spent by a particular account, and a bar or pie chart is the preferred encoding per the empirical anchor. Histogram is not tested in the anchor, so I judge it on distribution grounds: total_amount_spent is numeric, but the result set for this question is a single aggregate value, so a one-bin histogram has no spread and cannot meaningfully show a distribution; it is too coarse to bin and inappropriate for retrieving the value. Therefore encoding_appropriateness=0.0. The rationale is grounded in this specific data: it names total_amount_spent, correctly states that a single bin is used, and refers to the singular data point rather than generic chart properties, so rationale_soundness=true."

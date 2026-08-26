@@ -1,0 +1,541 @@
+question_id,question,chart_index,chart_type,columns_used,rationale,chart_code,chart_retry_count,render_failed,chart_error
+0,How many customers based in Lake Devon have loans?,1,,null,,,0,True,
+0,How many customers based in Lake Devon have loans?,2,,null,,,0,True,
+0,How many customers based in Lake Devon have loans?,3,,null,,,0,True,
+1,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,1,bar,"[""city"", ""total_loan_amount""]","The EDA suggests a bar chart to visualize the relationship between the categorical 'city' column and the numerical 'total_loan_amount'. This directly addresses the user's interest in loan amounts across cities, although the credit score filter cannot be applied due to missing data.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_loan_amount is numeric for plotting
+df['total_loan_amount'] = pd.to_numeric(df['total_loan_amount'], errors='coerce')
+
+fig1 = px.bar(df, x=""city"", y=""total_loan_amount"", title=""Total Loan Amount by City"")
+fig2 = px.bar(df, x=""total_loan_amount"", y=""city"", orientation='h', title=""Horizontal Bar Chart of Loan Amounts by City"")
+fig3 = px.pie(df, values=""total_loan_amount"", names=""city"", title=""Distribution of Total Loan Amounts Across Cities"")",0,False,
+1,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,2,bar,"[""city"", ""total_loan_amount""]","The EDA explicitly suggests a horizontal bar chart to better display city names alongside their corresponding loan amounts, improving readability for the 10 unique cities present in the dataset.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_loan_amount is numeric for plotting
+df['total_loan_amount'] = pd.to_numeric(df['total_loan_amount'], errors='coerce')
+
+fig1 = px.bar(df, x=""city"", y=""total_loan_amount"", title=""Total Loan Amount by City"")
+fig2 = px.bar(df, x=""total_loan_amount"", y=""city"", orientation='h', title=""Horizontal Bar Chart of Loan Amounts by City"")
+fig3 = px.pie(df, values=""total_loan_amount"", names=""city"", title=""Distribution of Total Loan Amounts Across Cities"")",0,False,
+1,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,3,pie,"[""city"", ""total_loan_amount""]","A pie chart provides an alternative view of the proportion of total loan amounts contributed by each city, leveraging the low cardinality (10 unique cities) and the numerical nature of 'total_loan_amount'.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_loan_amount is numeric for plotting
+df['total_loan_amount'] = pd.to_numeric(df['total_loan_amount'], errors='coerce')
+
+fig1 = px.bar(df, x=""city"", y=""total_loan_amount"", title=""Total Loan Amount by City"")
+fig2 = px.bar(df, x=""total_loan_amount"", y=""city"", orientation='h', title=""Horizontal Bar Chart of Loan Amounts by City"")
+fig3 = px.pie(df, values=""total_loan_amount"", names=""city"", title=""Distribution of Total Loan Amounts Across Cities"")",0,False,
+2,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.",1,,null,,,0,True,
+2,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.",2,,null,,,0,True,
+2,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.",3,,null,,,0,True,
+3,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.",1,bar,"[""first_name"", ""last_name"", ""avg_transaction_amount""]","The user requested the top 10 customers by average transaction amount. A bar chart is the most effective way to visualize and rank these values, allowing for easy comparison of spending levels among the customers. Since the dataset has only 10 rows, this chart will display all customers sorted by their transaction amount.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure numeric type for calculations
+df['avg_transaction_amount'] = pd.to_numeric(df['avg_transaction_amount'], errors='coerce')
+
+# Chart 1: Top 10 Customers by Average Transaction Amount
+# Sort by avg_transaction_amount descending and take top 10
+df_sorted = df.sort_values(by='avg_transaction_amount', ascending=False).head(10)
+fig1 = px.bar(
+    df_sorted,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Top 10 Customers by Average Transaction Amount',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 2: Average Transaction Amount by City
+# Group by city and calculate mean, then sort for better visualization
+df_city_agg = df.groupby('city')['avg_transaction_amount'].mean().reset_index()
+df_city_agg = df_city_agg.sort_values(by='avg_transaction_amount', ascending=False)
+fig2 = px.bar(
+    df_city_agg,
+    x='city',
+    y='avg_transaction_amount',
+    title='Average Transaction Amount by City',
+    labels={'city': 'City', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 3: Customer Spending Distribution
+# Scatter plot of first_name vs avg_transaction_amount
+fig3 = px.scatter(
+    df,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Customer Spending Distribution',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)",0,False,
+3,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.",2,bar,"[""city"", ""avg_transaction_amount""]","To provide additional context on the 'city' column requested by the user, this chart aggregates or displays the average transaction amounts per city. Although the EDA notes high cardinality, with only 10 rows, this visualization helps identify if certain cities correlate with higher spending, fulfilling the request to include city information in the analysis.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure numeric type for calculations
+df['avg_transaction_amount'] = pd.to_numeric(df['avg_transaction_amount'], errors='coerce')
+
+# Chart 1: Top 10 Customers by Average Transaction Amount
+# Sort by avg_transaction_amount descending and take top 10
+df_sorted = df.sort_values(by='avg_transaction_amount', ascending=False).head(10)
+fig1 = px.bar(
+    df_sorted,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Top 10 Customers by Average Transaction Amount',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 2: Average Transaction Amount by City
+# Group by city and calculate mean, then sort for better visualization
+df_city_agg = df.groupby('city')['avg_transaction_amount'].mean().reset_index()
+df_city_agg = df_city_agg.sort_values(by='avg_transaction_amount', ascending=False)
+fig2 = px.bar(
+    df_city_agg,
+    x='city',
+    y='avg_transaction_amount',
+    title='Average Transaction Amount by City',
+    labels={'city': 'City', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 3: Customer Spending Distribution
+# Scatter plot of first_name vs avg_transaction_amount
+fig3 = px.scatter(
+    df,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Customer Spending Distribution',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)",0,False,
+3,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.",3,scatter,"[""first_name"", ""avg_transaction_amount""]","A scatter plot (or dot plot) provides a clear view of the distribution of average transaction amounts across individual customers. This complements the bar chart by highlighting outliers or clusters in spending behavior, using the first name for identification as requested.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure numeric type for calculations
+df['avg_transaction_amount'] = pd.to_numeric(df['avg_transaction_amount'], errors='coerce')
+
+# Chart 1: Top 10 Customers by Average Transaction Amount
+# Sort by avg_transaction_amount descending and take top 10
+df_sorted = df.sort_values(by='avg_transaction_amount', ascending=False).head(10)
+fig1 = px.bar(
+    df_sorted,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Top 10 Customers by Average Transaction Amount',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 2: Average Transaction Amount by City
+# Group by city and calculate mean, then sort for better visualization
+df_city_agg = df.groupby('city')['avg_transaction_amount'].mean().reset_index()
+df_city_agg = df_city_agg.sort_values(by='avg_transaction_amount', ascending=False)
+fig2 = px.bar(
+    df_city_agg,
+    x='city',
+    y='avg_transaction_amount',
+    title='Average Transaction Amount by City',
+    labels={'city': 'City', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)
+
+# Chart 3: Customer Spending Distribution
+# Scatter plot of first_name vs avg_transaction_amount
+fig3 = px.scatter(
+    df,
+    x='first_name',
+    y='avg_transaction_amount',
+    title='Customer Spending Distribution',
+    labels={'first_name': 'Customer', 'avg_transaction_amount': 'Avg Transaction Amount'}
+)",0,False,
+4,List the 20 accounts with the earliest start date.,1,bar,"[""account_type""]","The EDA indicates 'account_type' is a low-cardinality categorical variable with 'Business' being the majority. A bar chart effectively visualizes this distribution, providing context on the composition of the 20 accounts identified.","import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+df['balance_usd'] = pd.to_numeric(df['balance_usd'], errors='coerce')
+
+fig1 = px.bar(df, x='account_type', title='Distribution of Account Types')
+
+fig2 = px.histogram(df, x='balance_usd', title='Distribution of Account Balances')
+
+fig3 = px.bar(df, x='account_type', y='balance_usd', title='Account Balance by Account Type', aggregation_function='mean')",2,True,TypeError: bar() got an unexpected keyword argument 'aggregation_function'
+4,List the 20 accounts with the earliest start date.,2,histogram,"[""balance_usd""]","Although 'balance_usd' is stored as an object, it represents numeric financial data. A histogram will reveal the spread and central tendency of balances across the 20 accounts, offering insight into the financial profile of this cohort.","import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+df['balance_usd'] = pd.to_numeric(df['balance_usd'], errors='coerce')
+
+fig1 = px.bar(df, x='account_type', title='Distribution of Account Types')
+
+fig2 = px.histogram(df, x='balance_usd', title='Distribution of Account Balances')
+
+fig3 = px.bar(df, x='account_type', y='balance_usd', title='Account Balance by Account Type', aggregation_function='mean')",2,True,TypeError: bar() got an unexpected keyword argument 'aggregation_function'
+4,List the 20 accounts with the earliest start date.,3,bar,"[""account_type"", ""balance_usd""]","This chart combines the categorical segmentation with the numeric value. It allows for a comparison of balance distributions or averages between different account types (e.g., Business vs others), adding depth to the analysis of the identified accounts.","import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+df['balance_usd'] = pd.to_numeric(df['balance_usd'], errors='coerce')
+
+fig1 = px.bar(df, x='account_type', title='Distribution of Account Types')
+
+fig2 = px.histogram(df, x='balance_usd', title='Distribution of Account Balances')
+
+fig3 = px.bar(df, x='account_type', y='balance_usd', title='Account Balance by Account Type', aggregation_function='mean')",2,True,TypeError: bar() got an unexpected keyword argument 'aggregation_function'
+5,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?",1,,null,,,0,True,
+5,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?",2,,null,,,0,True,
+5,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?",3,,null,,,0,True,
+6,What are the top 5 cities by customer count?,1,bar,"[""city"", ""customer_count""]","A horizontal bar chart is the most effective way to compare discrete categories (cities) against a numeric metric (customer_count). Since the dataset contains exactly 5 cities, this chart directly answers the user's request to identify the top cities by displaying all available data points clearly.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', y='customer_count', title='Top 5 Cities by Customer Count', orientation='h')
+fig2 = px.pie(df, names='city', values='customer_count', title='Distribution of Customers Across Cities')
+fig3 = px.bar(df, x='city', y='customer_count', title='Customer Count Variance by City')",0,False,
+6,What are the top 5 cities by customer count?,2,pie,"[""city"", ""customer_count""]","A pie chart visualizes the proportional contribution of each city to the total customer count. Given the small number of categories (5) and the tight clustering of values, this provides a quick overview of the relative market share of each city.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', y='customer_count', title='Top 5 Cities by Customer Count', orientation='h')
+fig2 = px.pie(df, names='city', values='customer_count', title='Distribution of Customers Across Cities')
+fig3 = px.bar(df, x='city', y='customer_count', title='Customer Count Variance by City')",0,False,
+6,What are the top 5 cities by customer count?,3,bar,"[""city"", ""customer_count""]","A vertical bar chart offers an alternative perspective to the horizontal bar chart, emphasizing the magnitude of customer counts. It helps visualize the slight skew and low variance noted in the EDA, allowing for a direct comparison of the absolute numbers for each city.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', y='customer_count', title='Top 5 Cities by Customer Count', orientation='h')
+fig2 = px.pie(df, names='city', values='customer_count', title='Distribution of Customers Across Cities')
+fig3 = px.bar(df, x='city', y='customer_count', title='Customer Count Variance by City')",0,False,
+7,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.",1,bar,"[""customer_id"", ""loan_amount""]","Although the dataset contains only one record, a bar chart effectively highlights the specific loan amount requested by the user for the identified customer, providing a clear visual anchor for the primary financial metric.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x=""customer_id"", y=""loan_amount"", title=""Loan Amount for Selected Customer"")
+fig2 = px.bar(df, x=""customer_id"", y=""balance_usd"", title=""Current Account Balance"")
+fig3 = px.bar(df, x=""customer_id"", y=""interest_rate"", title=""Interest Rate Applied"")",0,False,
+7,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.",2,bar,"[""customer_id"", ""balance_usd""]","This chart visualizes the current account balance associated with the customer, directly addressing the user's request for account status details in a simple, interpretable format.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x=""customer_id"", y=""loan_amount"", title=""Loan Amount for Selected Customer"")
+fig2 = px.bar(df, x=""customer_id"", y=""balance_usd"", title=""Current Account Balance"")
+fig3 = px.bar(df, x=""customer_id"", y=""interest_rate"", title=""Interest Rate Applied"")",0,False,
+7,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.",3,bar,"[""customer_id"", ""interest_rate""]","This chart displays the interest rate for the loan, completing the 'loan details' portion of the user's request by visualizing the cost of borrowing for this specific transaction.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x=""customer_id"", y=""loan_amount"", title=""Loan Amount for Selected Customer"")
+fig2 = px.bar(df, x=""customer_id"", y=""balance_usd"", title=""Current Account Balance"")
+fig3 = px.bar(df, x=""customer_id"", y=""interest_rate"", title=""Interest Rate Applied"")",0,False,
+8,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.",1,bar,"[""transaction_id"", ""amount_usd""]","The user explicitly requested the 10 highest-value transactions. A bar chart sorted by amount_usd effectively highlights the magnitude of each transaction, allowing for immediate identification of the largest values. Since there are only 10 rows, this chart will display all transactions ranked by value.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure amount_usd is numeric for plotting
+df['amount_usd'] = pd.to_numeric(df['amount_usd'], errors='coerce')
+
+# Chart 1: Top 10 Transactions by Amount
+top_10_df = df.nlargest(10, 'amount_usd').sort_values('amount_usd', ascending=True)
+fig1 = px.bar(top_10_df, x='transaction_id', y='amount_usd', title='Top 10 Transactions by Amount')
+
+# Chart 2: Transaction Amounts Over Time in January 2023
+# Filter for January 2023 if necessary, though the plan implies the data is already relevant or we plot all available dates
+# Assuming df contains the relevant data as per the plan's context
+fig2 = px.line(df, x='transaction_date', y='amount_usd', title='Transaction Amounts Over Time in January 2023')
+
+# Chart 3: Transaction Amount vs. Date
+fig3 = px.scatter(df, x='transaction_date', y='amount_usd', title='Transaction Amount vs. Date')",0,False,
+8,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.",2,line,"[""transaction_date"", ""amount_usd""]","The EDA summary suggests a line chart for time-series analysis. This visualization helps contextualize the high-value transactions within the timeline of January 2023, showing when the largest amounts occurred relative to other dates.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure amount_usd is numeric for plotting
+df['amount_usd'] = pd.to_numeric(df['amount_usd'], errors='coerce')
+
+# Chart 1: Top 10 Transactions by Amount
+top_10_df = df.nlargest(10, 'amount_usd').sort_values('amount_usd', ascending=True)
+fig1 = px.bar(top_10_df, x='transaction_id', y='amount_usd', title='Top 10 Transactions by Amount')
+
+# Chart 2: Transaction Amounts Over Time in January 2023
+# Filter for January 2023 if necessary, though the plan implies the data is already relevant or we plot all available dates
+# Assuming df contains the relevant data as per the plan's context
+fig2 = px.line(df, x='transaction_date', y='amount_usd', title='Transaction Amounts Over Time in January 2023')
+
+# Chart 3: Transaction Amount vs. Date
+fig3 = px.scatter(df, x='transaction_date', y='amount_usd', title='Transaction Amount vs. Date')",0,False,
+8,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.",3,scatter,"[""transaction_date"", ""amount_usd""]","A scatter plot provides an alternative view to the line chart, emphasizing individual data points rather than trends. This is useful for spotting outliers or specific high-value events on particular dates without the connecting lines potentially obscuring the discrete nature of the transactions.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure amount_usd is numeric for plotting
+df['amount_usd'] = pd.to_numeric(df['amount_usd'], errors='coerce')
+
+# Chart 1: Top 10 Transactions by Amount
+top_10_df = df.nlargest(10, 'amount_usd').sort_values('amount_usd', ascending=True)
+fig1 = px.bar(top_10_df, x='transaction_id', y='amount_usd', title='Top 10 Transactions by Amount')
+
+# Chart 2: Transaction Amounts Over Time in January 2023
+# Filter for January 2023 if necessary, though the plan implies the data is already relevant or we plot all available dates
+# Assuming df contains the relevant data as per the plan's context
+fig2 = px.line(df, x='transaction_date', y='amount_usd', title='Transaction Amounts Over Time in January 2023')
+
+# Chart 3: Transaction Amount vs. Date
+fig3 = px.scatter(df, x='transaction_date', y='amount_usd', title='Transaction Amount vs. Date')",0,False,
+9,Which merchant city has the highest total transaction amount?,1,bar,"[""city""]","The dataset contains only one categorical column 'city' with a single unique value. A bar chart is the most appropriate way to visualize the frequency of this single category, confirming the data presence as suggested by the EDA.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', title='Count of Records by City')
+fig2 = px.pie(df, names='city', title='Distribution of City Records')
+fig3 = px.bar(df, x='city', title='City Frequency Overview')",0,False,
+9,Which merchant city has the highest total transaction amount?,2,pie,"[""city""]","A pie chart provides an alternative view of the categorical distribution. Since there is only one city ('North Robert'), the pie chart will show a single slice representing 100% of the data, reinforcing the low cardinality noted in the EDA.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', title='Count of Records by City')
+fig2 = px.pie(df, names='city', title='Distribution of City Records')
+fig3 = px.bar(df, x='city', title='City Frequency Overview')",0,False,
+9,Which merchant city has the highest total transaction amount?,3,bar,"[""city""]","As the dataset lacks transaction amount data and contains only one row, a second bar chart serves as a redundant but valid visualization of the available categorical data. It highlights that no further aggregation or comparison is possible with the current columns.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='city', title='Count of Records by City')
+fig2 = px.pie(df, names='city', title='Distribution of City Records')
+fig3 = px.bar(df, x='city', title='City Frequency Overview')",0,False,
+10,I need a dataset of the average loan amount by city in 2024?,1,histogram,"[""average_loan_amount""]","Since 'average_loan_amount' is numeric (though stored as object), a histogram is the best way to visualize the overall distribution, identify central tendencies, and detect outliers across the 3,569 cities.","import plotly.express as px
+import plotly.graph_objects as go
+
+df['average_loan_amount'] = pd.to_numeric(df['average_loan_amount'], errors='coerce')
+df_clean = df.dropna(subset=['average_loan_amount'])
+
+fig1 = px.histogram(df_clean, x='average_loan_amount', title='Distribution of Average Loan Amounts')
+
+top_10_df = df_clean.nlargest(10, 'average_loan_amount')
+fig2 = px.bar(top_10_df, x='city', y='average_loan_amount', title='Top 10 Cities by Average Loan Amount')
+
+sorted_df = df_clean.sort_values('average_loan_amount')
+fig3 = px.scatter(sorted_df, x='city', y='average_loan_amount', title='Average Loan Amount by City (Sorted)')",0,False,
+10,I need a dataset of the average loan amount by city in 2024?,2,bar,"[""city"", ""average_loan_amount""]","With 3,569 unique cities, a full bar chart is unreadable. Filtering for the top 10 allows for a clear comparison of the highest average loan amounts, providing actionable insight into high-value locations.","import plotly.express as px
+import plotly.graph_objects as go
+
+df['average_loan_amount'] = pd.to_numeric(df['average_loan_amount'], errors='coerce')
+df_clean = df.dropna(subset=['average_loan_amount'])
+
+fig1 = px.histogram(df_clean, x='average_loan_amount', title='Distribution of Average Loan Amounts')
+
+top_10_df = df_clean.nlargest(10, 'average_loan_amount')
+fig2 = px.bar(top_10_df, x='city', y='average_loan_amount', title='Top 10 Cities by Average Loan Amount')
+
+sorted_df = df_clean.sort_values('average_loan_amount')
+fig3 = px.scatter(sorted_df, x='city', y='average_loan_amount', title='Average Loan Amount by City (Sorted)')",0,False,
+10,I need a dataset of the average loan amount by city in 2024?,3,scatter,"[""city"", ""average_loan_amount""]","A scatter plot with cities sorted by loan amount on the x-axis and amounts on the y-axis can reveal trends or clusters in the data, helping to visualize the range and spread of loan values across different geographic locations.","import plotly.express as px
+import plotly.graph_objects as go
+
+df['average_loan_amount'] = pd.to_numeric(df['average_loan_amount'], errors='coerce')
+df_clean = df.dropna(subset=['average_loan_amount'])
+
+fig1 = px.histogram(df_clean, x='average_loan_amount', title='Distribution of Average Loan Amounts')
+
+top_10_df = df_clean.nlargest(10, 'average_loan_amount')
+fig2 = px.bar(top_10_df, x='city', y='average_loan_amount', title='Top 10 Cities by Average Loan Amount')
+
+sorted_df = df_clean.sort_values('average_loan_amount')
+fig3 = px.scatter(sorted_df, x='city', y='average_loan_amount', title='Average Loan Amount by City (Sorted)')",0,False,
+11,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.",1,,null,,,0,True,
+11,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.",2,,null,,,0,True,
+11,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.",3,,null,,,0,True,
+12,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city",1,bar,"[""city"", ""credit_card_customers_count""]","The user requested the number of credit card customers per city. Since the 'city' column has high cardinality (25,169 unique values), a full bar chart would be unreadable. A bar chart of the top 10 cities effectively highlights the locations with the highest concentration of credit card holders, addressing the core of the user's request while managing data sparsity.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Chart 1: Top 10 Cities by Credit Card Customer Count
+top_10_cities = df.groupby('city')['credit_card_customers_count'].sum().nlargest(10).reset_index()
+fig1 = px.bar(top_10_cities, x='city', y='credit_card_customers_count', title='Top 10 Cities by Credit Card Customer Count')
+
+# Chart 2: Distribution of Credit Card Customers Across Cities
+fig2 = px.histogram(df, x='credit_card_customers_count', title='Distribution of Credit Card Customers Across Cities')
+
+# Chart 3: Missing Values in Average Loan Amount
+# Convert avg_loan_amount to numeric, coercing errors to NaN to handle object type
+numeric_loan_amount = pd.to_numeric(df['avg_loan_amount'], errors='coerce')
+missing_count = numeric_loan_amount.isna().sum()
+non_missing_count = numeric_loan_amount.notna().sum()
+
+missing_data = pd.DataFrame({
+    'Status': ['Missing', 'Non-Missing'],
+    'Count': [missing_count, non_missing_count]
+})
+
+fig3 = px.bar(missing_data, x='Status', y='Count', title='Missing Values in Average Loan Amount')",0,False,
+12,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city",2,histogram,"[""credit_card_customers_count""]","The EDA summary notes that 'credit_card_customers_count' is heavily skewed towards zero with a mean of ~1.03. A histogram is the most appropriate visualization to show this distribution, revealing how many cities have 0, 1, 2, or more customers, which provides context to the 'number of distinct customers' request.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Chart 1: Top 10 Cities by Credit Card Customer Count
+top_10_cities = df.groupby('city')['credit_card_customers_count'].sum().nlargest(10).reset_index()
+fig1 = px.bar(top_10_cities, x='city', y='credit_card_customers_count', title='Top 10 Cities by Credit Card Customer Count')
+
+# Chart 2: Distribution of Credit Card Customers Across Cities
+fig2 = px.histogram(df, x='credit_card_customers_count', title='Distribution of Credit Card Customers Across Cities')
+
+# Chart 3: Missing Values in Average Loan Amount
+# Convert avg_loan_amount to numeric, coercing errors to NaN to handle object type
+numeric_loan_amount = pd.to_numeric(df['avg_loan_amount'], errors='coerce')
+missing_count = numeric_loan_amount.isna().sum()
+non_missing_count = numeric_loan_amount.notna().sum()
+
+missing_data = pd.DataFrame({
+    'Status': ['Missing', 'Non-Missing'],
+    'Count': [missing_count, non_missing_count]
+})
+
+fig3 = px.bar(missing_data, x='Status', y='Count', title='Missing Values in Average Loan Amount')",0,False,
+12,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city",3,bar,"[""avg_loan_amount""]","The user also requested the average loan amount per city. However, the EDA summary indicates that 'avg_loan_amount' has a high null rate (~42.6%) and is stored as an object type. Before attempting to visualize averages, it is critical to visualize the extent of missing data. A bar chart showing the count of missing vs. non-missing values informs the user about the reliability and availability of the loan amount data.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Chart 1: Top 10 Cities by Credit Card Customer Count
+top_10_cities = df.groupby('city')['credit_card_customers_count'].sum().nlargest(10).reset_index()
+fig1 = px.bar(top_10_cities, x='city', y='credit_card_customers_count', title='Top 10 Cities by Credit Card Customer Count')
+
+# Chart 2: Distribution of Credit Card Customers Across Cities
+fig2 = px.histogram(df, x='credit_card_customers_count', title='Distribution of Credit Card Customers Across Cities')
+
+# Chart 3: Missing Values in Average Loan Amount
+# Convert avg_loan_amount to numeric, coercing errors to NaN to handle object type
+numeric_loan_amount = pd.to_numeric(df['avg_loan_amount'], errors='coerce')
+missing_count = numeric_loan_amount.isna().sum()
+non_missing_count = numeric_loan_amount.notna().sum()
+
+missing_data = pd.DataFrame({
+    'Status': ['Missing', 'Non-Missing'],
+    'Count': [missing_count, non_missing_count]
+})
+
+fig3 = px.bar(missing_data, x='Status', y='Count', title='Missing Values in Average Loan Amount')",0,False,
+13,List all the transactions made by account in Amybury,1,,null,,,0,True,
+13,List all the transactions made by account in Amybury,2,,null,,,0,True,
+13,List all the transactions made by account in Amybury,3,,null,,,0,True,
+14,What was the percentage growth in the total value of loans started between 2022 and 2023?,1,,null,,,0,True,
+14,What was the percentage growth in the total value of loans started between 2022 and 2023?,2,,null,,,0,True,
+14,What was the percentage growth in the total value of loans started between 2022 and 2023?,3,,null,,,0,True,
+15,In what year was account ACCT3UBMZFGJX88 opened?,1,bar,"[""open_year""]",The dataset contains a single categorical value for 'open_year'. A bar chart effectively highlights this specific value (2025) as requested by the user.,"import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='open_year', y=df.index, title='Account Opening Year for ACCT3UBMZFGJX88')
+fig2 = px.pie(df, names='open_year', title='Distribution of Account Opening Year')
+fig3 = px.bar(df, x='open_year', y=df.index, title='Frequency of Account Opening Year')",0,False,
+15,In what year was account ACCT3UBMZFGJX88 opened?,2,pie,"[""open_year""]",A pie chart is suitable for low-cardinality categorical data. It visually represents that 100% of the data corresponds to the year 2025.,"import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='open_year', y=df.index, title='Account Opening Year for ACCT3UBMZFGJX88')
+fig2 = px.pie(df, names='open_year', title='Distribution of Account Opening Year')
+fig3 = px.bar(df, x='open_year', y=df.index, title='Frequency of Account Opening Year')",0,False,
+15,In what year was account ACCT3UBMZFGJX88 opened?,3,bar,"[""open_year""]","This chart reinforces the finding from the EDA that there is only one unique value in the 'open_year' column, providing a clear visual confirmation of the account's opening year.","import plotly.express as px
+import plotly.graph_objects as go
+fig1 = px.bar(df, x='open_year', y=df.index, title='Account Opening Year for ACCT3UBMZFGJX88')
+fig2 = px.pie(df, names='open_year', title='Distribution of Account Opening Year')
+fig3 = px.bar(df, x='open_year', y=df.index, title='Frequency of Account Opening Year')",0,False,
+16,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?",1,bar,"[""first_name"", ""last_name"", ""total_spending""]","Although the dataset contains only one record, a bar chart is the standard visualization for comparing categorical entities (customers) against a numerical metric (spending). It visually highlights the single customer's spending level.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_spending is numeric for plotting
+df['total_spending'] = pd.to_numeric(df['total_spending'], errors='coerce')
+
+# Chart 1: Total Spending by Customer (Bar)
+fig1 = px.bar(df, x='first_name', y='total_spending', title='Total Spending by Customer')
+
+# Chart 2: Spending Distribution (Pie)
+fig2 = px.pie(df, values='total_spending', names='first_name', title='Spending Distribution')
+
+# Chart 3: Customer Spending Overview (Bar)
+fig3 = px.bar(df, x='customer_id', y='total_spending', title='Customer Spending Overview')",0,False,
+16,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?",2,pie,"[""first_name"", ""last_name"", ""total_spending""]","A pie chart represents the proportion of total spending. With a single customer, this will show 100% share, visually confirming that this customer constitutes the entirety of the dataset's spending.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_spending is numeric for plotting
+df['total_spending'] = pd.to_numeric(df['total_spending'], errors='coerce')
+
+# Chart 1: Total Spending by Customer (Bar)
+fig1 = px.bar(df, x='first_name', y='total_spending', title='Total Spending by Customer')
+
+# Chart 2: Spending Distribution (Pie)
+fig2 = px.pie(df, values='total_spending', names='first_name', title='Spending Distribution')
+
+# Chart 3: Customer Spending Overview (Bar)
+fig3 = px.bar(df, x='customer_id', y='total_spending', title='Customer Spending Overview')",0,False,
+16,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?",3,bar,"[""customer_id"", ""total_spending""]",Using the unique customer_id as the categorical axis provides a precise identification of the record. This bar chart reinforces the specific identity of the customer associated with the spending value.,"import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure total_spending is numeric for plotting
+df['total_spending'] = pd.to_numeric(df['total_spending'], errors='coerce')
+
+# Chart 1: Total Spending by Customer (Bar)
+fig1 = px.bar(df, x='first_name', y='total_spending', title='Total Spending by Customer')
+
+# Chart 2: Spending Distribution (Pie)
+fig2 = px.pie(df, values='total_spending', names='first_name', title='Spending Distribution')
+
+# Chart 3: Customer Spending Overview (Bar)
+fig3 = px.bar(df, x='customer_id', y='total_spending', title='Customer Spending Overview')",0,False,
+17,List the distinct merchant cities where transactions occurred during August 2024,1,bar,"[""city""]","Although the EDA indicates high cardinality with unique values, a bar chart of the top 10 most frequent cities is the standard approach to visualize categorical distribution. It provides a readable summary of the most common locations, adhering to the constraint of using only the 'city' column.","import plotly.express as px
+import plotly.graph_objects as go
+
+top_10_cities = df['city'].value_counts().head(10).reset_index()
+top_10_cities.columns = ['city', 'count']
+fig1 = px.bar(top_10_cities, x='city', y='count', title='Top 10 Most Frequent Merchant Cities')
+
+top_5_cities = df['city'].value_counts().head(5).reset_index()
+top_5_cities.columns = ['city', 'count']
+fig2 = px.pie(top_5_cities, names='city', values='count', title='Distribution of Top 5 Merchant Cities')
+
+alphabetical_sample = df['city'].drop_duplicates().sort_values().head(20).reset_index()
+fig3 = px.bar(alphabetical_sample, x='city', y='city', title='Frequency of Merchant Cities (Alphabetical Sample)')
+fig3.update_yaxes(visible=False)",0,False,
+17,List the distinct merchant cities where transactions occurred during August 2024,2,pie,"[""city""]","A pie chart effectively shows the proportion of the top 5 cities relative to the total. This complements the bar chart by offering a different perspective on the categorical data distribution, limited to the most significant entries to maintain readability.","import plotly.express as px
+import plotly.graph_objects as go
+
+top_10_cities = df['city'].value_counts().head(10).reset_index()
+top_10_cities.columns = ['city', 'count']
+fig1 = px.bar(top_10_cities, x='city', y='count', title='Top 10 Most Frequent Merchant Cities')
+
+top_5_cities = df['city'].value_counts().head(5).reset_index()
+top_5_cities.columns = ['city', 'count']
+fig2 = px.pie(top_5_cities, names='city', values='count', title='Distribution of Top 5 Merchant Cities')
+
+alphabetical_sample = df['city'].drop_duplicates().sort_values().head(20).reset_index()
+fig3 = px.bar(alphabetical_sample, x='city', y='city', title='Frequency of Merchant Cities (Alphabetical Sample)')
+fig3.update_yaxes(visible=False)",0,False,
+17,List the distinct merchant cities where transactions occurred during August 2024,3,bar,"[""city""]","Given the uniform distribution noted in the EDA, a bar chart displaying a sample of cities (e.g., first 20 alphabetically) helps verify the data structure and confirms the lack of dominant outliers, providing a visual check of the dataset's composition.","import plotly.express as px
+import plotly.graph_objects as go
+
+top_10_cities = df['city'].value_counts().head(10).reset_index()
+top_10_cities.columns = ['city', 'count']
+fig1 = px.bar(top_10_cities, x='city', y='count', title='Top 10 Most Frequent Merchant Cities')
+
+top_5_cities = df['city'].value_counts().head(5).reset_index()
+top_5_cities.columns = ['city', 'count']
+fig2 = px.pie(top_5_cities, names='city', values='count', title='Distribution of Top 5 Merchant Cities')
+
+alphabetical_sample = df['city'].drop_duplicates().sort_values().head(20).reset_index()
+fig3 = px.bar(alphabetical_sample, x='city', y='city', title='Frequency of Merchant Cities (Alphabetical Sample)')
+fig3.update_yaxes(visible=False)",0,False,
+18,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024",1,,null,,,0,True,
+18,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024",2,,null,,,0,True,
+18,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024",3,,null,,,0,True,
+19,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,1,bar,"[""total_amount_spent""]","Although the dataset contains only a single data point, a bar chart is a standard and clear way to visualize a single monetary value, providing a visual magnitude for the total amount spent.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure the column is numeric for plotting
+df['total_amount_spent'] = pd.to_numeric(df['total_amount_spent'], errors='coerce')
+
+# Chart 1: Bar chart for Total Amount Spent
+fig1 = px.bar(df, y='total_amount_spent', title='Total Amount Spent by Account ACCKHKAFZ6TWR9O')
+
+# Chart 2: Pie chart for Composition of Total Spending
+# Since there is only one value, we create a dummy category for the pie chart
+fig2 = px.pie(df, values='total_amount_spent', names=['Total Spending'], title='Composition of Total Spending')
+
+# Chart 3: Histogram for Distribution of Total Amount Spent
+fig3 = px.histogram(df, x='total_amount_spent', nbins=1, title='Distribution of Total Amount Spent')",0,False,
+19,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,2,pie,"[""total_amount_spent""]","A pie chart with a single slice visually represents the entirety of the spending for this specific account, confirming that the total amount is the sole component of the query result.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure the column is numeric for plotting
+df['total_amount_spent'] = pd.to_numeric(df['total_amount_spent'], errors='coerce')
+
+# Chart 1: Bar chart for Total Amount Spent
+fig1 = px.bar(df, y='total_amount_spent', title='Total Amount Spent by Account ACCKHKAFZ6TWR9O')
+
+# Chart 2: Pie chart for Composition of Total Spending
+# Since there is only one value, we create a dummy category for the pie chart
+fig2 = px.pie(df, values='total_amount_spent', names=['Total Spending'], title='Composition of Total Spending')
+
+# Chart 3: Histogram for Distribution of Total Amount Spent
+fig3 = px.histogram(df, x='total_amount_spent', nbins=1, title='Distribution of Total Amount Spent')",0,False,
+19,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,3,histogram,"[""total_amount_spent""]","A histogram with a single bin illustrates the frequency of the specific spending value, reinforcing that this is a unique, singular data point for the requested account.","import plotly.express as px
+import plotly.graph_objects as go
+
+# Ensure the column is numeric for plotting
+df['total_amount_spent'] = pd.to_numeric(df['total_amount_spent'], errors='coerce')
+
+# Chart 1: Bar chart for Total Amount Spent
+fig1 = px.bar(df, y='total_amount_spent', title='Total Amount Spent by Account ACCKHKAFZ6TWR9O')
+
+# Chart 2: Pie chart for Composition of Total Spending
+# Since there is only one value, we create a dummy category for the pie chart
+fig2 = px.pie(df, values='total_amount_spent', names=['Total Spending'], title='Composition of Total Spending')
+
+# Chart 3: Histogram for Distribution of Total Amount Spent
+fig3 = px.histogram(df, x='total_amount_spent', nbins=1, title='Distribution of Total Amount Spent')",0,False,

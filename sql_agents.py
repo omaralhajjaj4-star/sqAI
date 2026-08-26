@@ -136,9 +136,7 @@ def check_sql_safety(sql_code: str):
         "UPDATE",
     ]
 
-    # Match whole words only — a plain substring check rejects any
-    # query touching columns like created_at ("CREATE") or updated_at
-    # ("UPDATE"), an error the writer can never correct.
+    # Matching whole words only to arguments in SQL code›. 
     for word in forbidden_keywords:
         if re.search(rf"\b{word}\b", sql_code.upper()):
             raise ValueError(f"{word} operation is not allowed")
@@ -160,14 +158,12 @@ def sql_writer_node(state: AgentState) -> AgentState:
         ("human", "{user_query}"),
     ])
 
-    # Constrain the reply to our schema so it's safe to parse.
+    # Constrain the reply to schema. 
     structured_llm = llm_2.with_structured_output(SQLWriterOutput, method="function_calling")
     sql_chain = prompt | structured_llm
 
     try:
-        # Pass the failed SQL alongside its error so the model can
-        # actually apply the correction instead of regenerating the
-        # same query from scratch.
+        # Pass the failed SQL alongside its error for correction
         print(f"SCHEMA LENGTH (chars): {len(schema)}")
         result = sql_chain.invoke({
             "schema": schema,
@@ -197,16 +193,11 @@ def sql_writer_node(state: AgentState) -> AgentState:
     return state
 
 
-# The mcp<2 pin is required: postgres-mcp 0.3.0 asks for mcp[cli]>=1.5.0
-# with no upper bound, but SDK 2.0.0 renamed mcp.server.fastmcp to
-# mcp.server.mcpserver, so an unpinned uvx resolve installs mcp 2.x and
-# the server dies on import with ModuleNotFoundError. Drop the pin once
-# postgres-mcp ships a 2.x-compatible release.
+# parameters for MCP server
 MCP_SERVER_PARAMS = StdioServerParameters(
     command=os.getenv("MCP_SERVER_COMMAND", "uvx"),
     args=(
-        os.getenv("MCP_SERVER_ARGS")
-        or "--with mcp[cli]<2 postgres-mcp --access-mode=restricted"
+        "--with mcp[cli]<2 postgres-mcp --access-mode=restricted"
     ).split(),
     env={**os.environ, "DATABASE_URI": os.getenv("DATABASE_URL", "")},
 )

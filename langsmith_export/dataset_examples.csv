@@ -1,0 +1,213 @@
+example_id,QUESTION,SQL,DIFFICULTY
+02762788-e479-450a-b3f1-641cc33d52b5,"Give me the account ID, first name, last name, credit score, and signup date for the 10 newest customers, ranked by credit score for any tied signup dates.","SELECT a.account_id, c.first_name, c.last_name, c.credit_score, c.created_at
+FROM customers c
+JOIN accounts a ON c.customer_id = a.customer_id
+ORDER BY c.created_at DESC, c.credit_score DESC
+LIMIT 10;",Moderate
+25855032-6305-4d5e-946b-2bb9db12f29d,What was the percentage growth in the total value of loans started between 2022 and 2023?,"WITH loan_totals AS (
+    SELECT
+        SUM(loan_amount) FILTER (WHERE start_date >= DATE '2022-01-01' AND start_date < DATE '2023-01-01') AS total_2022,
+        SUM(loan_amount) FILTER (WHERE start_date >= DATE '2023-01-01' AND start_date < DATE '2024-01-01') AS total_2023
+    FROM loans
+)
+SELECT
+    total_2022,
+    total_2023,
+    ROUND(100.0 * (total_2023 - total_2022) / NULLIF(total_2022, 0), 2) AS growth_rate_percentage
+FROM loan_totals",Challenging
+2cc5a31c-6714-455c-89c0-ba7a7d09f282,What are the top 5 cities by customer count?,"SELECT city, COUNT(*) AS customer_count
+FROM customers
+GROUP BY city
+ORDER BY customer_count DESC
+LIMIT 5",Simple
+37a05208-8690-4797-bf21-9998d516ebe4,What is the amount spent by account ACCKHKAFZ6TWR9O at Jones Group,"SELECT t.amount_usd
+FROM transactions t
+LEFT JOIN merchants m ON t.merchant_id=m.merchant_id
+WHERE t.account_id='ACCKHKAFZ6TWR9O' 
+AND m.merchant_name='Jones Group';",Moderate
+501cc353-8803-4309-8765-b202ad2cfc25,In what year was account ACCT3UBMZFGJX88 opened?,"SELECT
+    EXTRACT(YEAR FROM open_date)::INTEGER AS year_started
+FROM accounts
+WHERE account_id = 'ACCT3UBMZFGJX88'",Simple
+5bff5e00-7338-4396-b0a6-e95d29c029f1,"Return the number of distinct customers who hold a credit card in each city, along with the average loan amount for customers in that city","WITH card_holders AS (
+    SELECT
+        c.city,
+        COUNT(DISTINCT c.customer_id) AS credit_card_holders
+    FROM customers c
+    JOIN accounts a ON a.customer_id = c.customer_id
+    JOIN cards cd ON cd.account_id = a.account_id
+    WHERE cd.card_type = 'Credit'
+    GROUP BY c.city
+),
+loan_averages AS (
+    SELECT
+        c.city,
+        AVG(l.loan_amount) AS average_loan_amount
+    FROM customers c
+    JOIN loans l ON l.customer_id = c.customer_id
+    GROUP BY c.city
+)
+SELECT
+    ch.city,
+    ch.credit_card_holders,
+    la.average_loan_amount
+FROM card_holders ch
+LEFT JOIN loan_averages la ON la.city = ch.city
+ORDER BY ch.city;",Challenging
+60d336bc-c7f7-4c47-b556-e183f26f9a82,"For the customer who took out the largest loan on 12 February 2019, return their customer ID, full name, loan details, account ID, and current account balance.","SELECT
+    c.customer_id,
+    CONCAT_WS(' ', c.first_name, c.last_name) AS full_name,
+    l.loan_id,
+    l.loan_amount,
+    l.start_date AS loan_start_date,
+    a.account_id,
+    a.balance_usd,
+    a.open_date AS account_open_date
+FROM loans l
+JOIN customers c ON c.customer_id = l.customer_id
+JOIN accounts a ON a.customer_id = l.customer_id
+WHERE l.start_date = DATE '2019-02-12'
+ORDER BY l.loan_amount DESC, l.loan_id ASC
+LIMIT 1",Challenging
+7100d4fc-180b-4a5e-bfdc-93e9d4c285b1,"For the customer with the single largest loan, what was the amount and date of their first transaction across all their accounts?","WITH biggest_loan_client AS (
+    SELECT customer_id
+    FROM loans
+    ORDER BY loan_amount DESC
+    LIMIT 1
+)
+SELECT t.amount_usd, t.transaction_date
+FROM transactions t
+JOIN accounts a ON t.account_id = a.account_id
+JOIN biggest_loan_client blc ON a.customer_id = blc.customer_id
+ORDER BY t.transaction_date ASC
+LIMIT 1",Simple
+7ec57edc-045b-4541-b1ad-fab51b9d119c,"Return the full name, home city, and account type for each account whose total transaction spending in 2022 was below the average total spending across all accounts that made transactions in 2022.","WITH account_spending AS (
+    SELECT
+        a.account_id,
+        a.customer_id,
+        a.account_type,
+        SUM(t.amount_usd) AS total_spending
+    FROM accounts a
+    JOIN transactions t ON t.account_id = a.account_id
+    WHERE t.transaction_date >= DATE '2022-01-01'
+      AND t.transaction_date < DATE '2023-01-01'
+    GROUP BY
+        a.account_id,
+        a.customer_id,
+        a.account_type
+)
+SELECT
+    c.customer_id,
+    CONCAT_WS(' ', c.first_name, c.last_name) AS full_name,
+    c.city AS home_city,
+    s.account_type,
+    s.total_spending
+FROM account_spending s
+JOIN customers c ON c.customer_id = s.customer_id
+WHERE s.total_spending < (
+    SELECT AVG(total_spending)
+    FROM account_spending
+)
+ORDER BY s.total_spending ASC, c.customer_id ASC",Moderate
+887e5698-5621-4db8-b3f9-e1e2dc571045,Which 10 cities have the highest total loan amount among customers with a credit score between 400 and 600?,"SELECT c.city, SUM(l.loan_amount) AS total_loan_amount
+FROM customers c
+JOIN loans l ON c.customer_id = l.customer_id
+WHERE c.credit_score BETWEEN 400 AND 600
+GROUP BY c.city
+ORDER BY total_loan_amount DESC
+LIMIT 10",Challenging
+a8c55a23-8be3-48ae-8eda-bd9cb6b5cbac,"Among customers who made transactions in 2021, which customer had the lowest total transaction spending?","SELECT
+    c.customer_id,
+    CONCAT_WS(' ', c.first_name, c.last_name) AS full_name,
+    SUM(t.amount_usd) AS total_spending
+FROM customers c
+JOIN accounts a ON a.customer_id = c.customer_id
+JOIN transactions t ON t.account_id = a.account_id
+WHERE t.transaction_date >= DATE '2021-01-01'
+  AND t.transaction_date < DATE '2022-01-01'
+GROUP BY c.customer_id, c.first_name, c.last_name
+ORDER BY total_spending ASC, c.customer_id ASC
+LIMIT 1",Moderate
+ac2def6c-f021-48b0-b09a-b2df488204d8,"For the customer who made a $22.06 transaction on 30 August 2025, calculate the difference between their total spending in 2023 and 2024","SELECT
+    c.customer_id,
+    CONCAT_WS(' ', c.first_name, c.last_name) AS full_name,
+    SUM(CASE
+        WHEN t.transaction_date >= DATE '2023-01-01'
+         AND t.transaction_date < DATE '2024-01-01'
+        THEN t.amount_usd ELSE 0
+    END)
+    -
+    SUM(CASE
+        WHEN t.transaction_date >= DATE '2024-01-01'
+         AND t.transaction_date < DATE '2025-01-01'
+        THEN t.amount_usd ELSE 0
+    END) AS spending_decrease
+FROM customers c
+JOIN accounts a ON a.customer_id = c.customer_id
+JOIN transactions t ON t.account_id = a.account_id
+WHERE c.customer_id IN (
+    SELECT a2.customer_id
+    FROM accounts a2
+    JOIN transactions t2 ON t2.account_id = a2.account_id
+    WHERE t2.amount_usd = 22.06
+      AND t2.transaction_date >= DATE '2025-08-30'
+      AND t2.transaction_date < DATE '2025-08-31'
+)
+GROUP BY c.customer_id, c.first_name, c.last_name",Challenging
+bc401b4a-7494-4499-ac2b-a464bcca38be,"I need  the 10 highest-value transactions made during January 2023, including each transaction’s ID, amount, date, customer ID, and customer full name.","SELECT
+    t.transaction_id,
+    t.amount_usd,
+    t.transaction_date,
+    c.customer_id,
+    CONCAT_WS(' ', c.first_name, c.last_name) AS full_name
+FROM transactions t
+JOIN accounts a ON a.account_id = t.account_id
+JOIN customers c ON c.customer_id = a.customer_id
+WHERE t.transaction_date >= TIMESTAMP '2023-01-01 00:00:00'
+  AND t.transaction_date < TIMESTAMP '2023-02-01 00:00:00'
+ORDER BY t.amount_usd DESC, t.transaction_id ASC
+LIMIT 10;",Challenging
+c6286098-c406-4961-887a-f3d3f3aacc93,List the distinct merchant cities where transactions occurred during August 2024,"SELECT DISTINCT
+    m.city
+FROM transactions t
+JOIN merchants m ON m.merchant_id = t.merchant_id
+WHERE t.transaction_date >= DATE '2024-08-01'
+  AND t.transaction_date < DATE '2024-09-01'
+ORDER BY m.city ASC",Moderate
+cb822d41-2da6-48c3-a6b7-763afcbfc712,List all the transactions made by account in Amybury,"SELECT
+    t.*
+FROM transactions t
+JOIN accounts a ON a.account_id = t.account_id
+JOIN customers c ON c.customer_id = a.customer_id
+WHERE c.city = 'Amybury'
+ORDER BY t.transaction_date ASC, t.transaction_id ASC",Simple
+dc89ce69-dcf5-40c5-8db7-1f2cf03e048a,List the 20 accounts with the earliest start date.,"SELECT * 
+FROM accounts
+ORDER BY open_date ASC
+LIMIT 20",Simple
+de717e32-f8ac-40bb-af72-f2a08f9e122e,Which merchant city has the highest total transaction amount?,"SELECT m.city, SUM(t.amount_usd) AS total_transaction_amount
+FROM transactions t
+JOIN merchants m ON t.merchant_id = m.merchant_id
+GROUP BY m.city
+ORDER BY total_transaction_amount DESC
+LIMIT 1",Moderate
+e150c121-9a5e-4bca-8cfd-b2086c1ef7c5,"Give me the customer's name, email, and city for the 10 customers with the highest average transaction amount.","SELECT c.first_name, c.last_name, c.email, c.city, AVG(t.amount_usd) AS avg_transaction_amount
+FROM customers c
+JOIN accounts a ON c.customer_id = a.customer_id
+JOIN transactions t ON a.account_id = t.account_id
+GROUP BY c.customer_id, c.first_name, c.last_name, c.email, c.city
+ORDER BY avg_transaction_amount DESC
+LIMIT 10",Challenging
+fa0854fc-fca2-46a7-a2bc-9e053a3708d9,How many customers based in Lake Devon have loans?,"SELECT c.*, l.loan_amount
+FROM customers c
+LEFT JOIN loans l ON c.customer_id = l.customer_id
+WHERE c.city = 'Lake Devon'",Simple
+ffc7dd35-8a79-4df3-ba47-2114ae0a540b,I need a dataset of the average loan amount by city in 2024?,"SELECT
+    c.city,
+    AVG(l.loan_amount) AS average_loan_amount
+FROM loans l
+JOIN customers c ON c.customer_id = l.customer_id
+WHERE l.start_date >= DATE '2024-01-01'
+  AND l.start_date < DATE '2025-01-01'
+GROUP BY c.city
+ORDER BY average_loan_amount DESC, c.city ASC",Simple
