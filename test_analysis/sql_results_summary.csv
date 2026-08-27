@@ -1,0 +1,4 @@
+model,total_questions,semantic_valid_n,execution_count,execution_valid_n,mean_sql_semantic_correctness,component_valid_n,mean_component_correctness,answer_correct_count,answer_valid_n,mean_retry_count,total_retries,questions_entering_correction,clarification_count,execution_percentage,answer_correct_percentage,questions_recovered,recovery_rate_percentage
+Gemini,20,20,16,20,0.985,20,0.774,6,20,0.4,8,4,0.0,80.0,30.0,0,0.0
+GLM,20,19,17,20,0.858,20,0.697,7,19,0.1,2,1,0.0,85.0,36.8,0,0.0
+Llama,20,20,14,20,0.73,20,0.68,3,20,0.7,14,8,0.0,70.0,15.0,2,25.0
