@@ -8,8 +8,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Pages live in views/ rather than pages/ so Streamlit's automatic
-# discovery doesn't register them a second time.
+# Pages live in views/ rather than pages/
 navigation = st.navigation(
     [
         st.Page("views/home.py", title="Home", icon="🏠", default=True),

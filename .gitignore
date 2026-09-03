@@ -10,6 +10,4 @@ venv/
 
 # os noise
 .DS_Store
-graph.png
-data/
 data/
