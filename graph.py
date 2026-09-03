@@ -25,8 +25,7 @@ graph_builder = StateGraph(AgentState)
 graph_builder.add_node("supervisor", supervisor_node)
 graph_builder.add_edge(START, "supervisor")
 
-# Clarification and conversational replies are answered by the
-# supervisor, so both routes end without running the SQL pipeline.
+# End after the supervisor answers non-SQL requests.
 graph_builder.add_conditional_edges(
     "supervisor",
     route_from_supervisor,
@@ -45,7 +44,7 @@ graph_builder.add_edge("schema_selector", "sql_writer")
 
 graph_builder.add_edge("sql_writer", "executor")
 
-# Executor: MCP-backed EXPLAIN ANALYZE + LLM validation, then execute.
+# Validate and run SQL through the MCP-backed executor.
 graph_builder.add_node("executor", executor_node)
 
 # A good result feeds the EDA node; exhausted retries just end.
@@ -59,7 +58,7 @@ graph_builder.add_conditional_edges(
     },
 )
 
-# EDA: summarize the extracted DataFrame, then hand off to the dashboard.
+# Analyze query results before optional dashboard generation.
 graph_builder.add_node("eda", eda_node)
 graph_builder.add_conditional_edges(
     "eda",
@@ -67,8 +66,7 @@ graph_builder.add_conditional_edges(
     {"dashboard": "dashboard", "end": END},
 )
 
-# Dashboard: plan + generate Plotly charts, looping on failure until it
-# succeeds or the retry cap is hit. Final stage of the pipeline.
+# Retry dashboard generation until success or the retry limit.
 graph_builder.add_node("dashboard", dashboard_node)
 graph_builder.add_conditional_edges(
     "dashboard",

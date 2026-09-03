@@ -1,4 +1,4 @@
-# importing dependencies
+# dependencies
 import streamlit as st
 
 st.set_page_config(
@@ -8,7 +8,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Pages live in views/ rather than pages/
+# Define the app's page navigation.
 navigation = st.navigation(
     [
         st.Page("views/home.py", title="Home", icon="🏠", default=True),

@@ -1,4 +1,3 @@
-# importing dependencies
 import json
 import sys
 from pathlib import Path
@@ -12,12 +11,12 @@ import dashboard_agent
 from dashboard_agent import dashboard_node, route_after_dashboard
 from prompts import CLARIFICATION_REPLY_PROMPT, DASHBOARD_EVAL_PROMPT
 from graph import graph
-# The judge model is already configured in the SQL harness.
+# Reuse the judge model from the SQL evaluation harness.
 from tests_gemini import llm_judge
 
 load_dotenv()
 
-# Initialising langsmith client
+# Create the LangSmith client.
 client = Client()
 
 DATASET_NAME = "sqai-dashboard-eval"
@@ -26,20 +25,19 @@ DATASET_NAME = "sqai-dashboard-eval"
 QUESTIONS_FILE = Path(__file__).parent / "test_questions(AutoRecovered).xlsx"
 EXPORT_DIR = Path(__file__).parent / "langsmith_export"
 
-# Gathering is the expensive half, so it is cached separately from scores.
+# Cache generated rows separately from judge scores.
 ROWS_FILE = EXPORT_DIR / "dashboard_rows.csv"
 RESULTS_FILE = EXPORT_DIR / "dashboard-eval.csv"
 
 # The dashboard agent plans exactly this many charts per question.
 CHARTS_PER_QUESTION = 3
 
-# The chart being graded is the input; everything the agent produced
-# around it is the output the judge reads.
+# Grade each chart using its plan and generated code.
 INPUT_COLUMNS = ["question_id", "question", "chart_index"]
 OUTPUT_COLUMNS = ["chart_type", "columns_used", "rationale", "chart_code",
                   "chart_retry_count", "render_failed", "chart_error"]
 
-# chart_error is judge context only, so it is left out of the export.
+# Use chart_error as judge context but exclude it from exports.
 RESULT_COLUMNS = INPUT_COLUMNS + [
     "chart_type", "columns_used", "rationale",
     "chart_code", "chart_retry_count", "render_failed",
@@ -47,8 +45,7 @@ RESULT_COLUMNS = INPUT_COLUMNS + [
 ]
 
 
-# dashboard_node passes the plan straight into code-gen and never stores
-# it, so it is recorded here as the chain hands it back.
+# Record plans because dashboard_node does not store them.
 _planned = []
 
 
@@ -72,9 +69,7 @@ class _RecordingChain:
 dashboard_agent.plan_chain = _RecordingChain(dashboard_agent.plan_chain)
 
 
-# reasoning is declared first: field order drives generation order, so
-# the judge reasons before committing to a score rather than justifying
-# one it has already picked.
+# Generate reasoning before scores to reduce post-hoc justification.
 class DashboardEvalOutput(BaseModel):
     """Judge verdict on one planned chart."""
     reasoning: str = Field(
@@ -91,9 +86,7 @@ class DashboardEvalOutput(BaseModel):
                     "properties this result set actually has.")
 
 
-# continuous and feedback_key are omitted deliberately — openevals
-# discards both once output_schema is set, and the schema's ge/le does
-# the range enforcement instead.
+# Enforce score ranges through the output schema.
 dashboard_evaluator = create_llm_as_judge(
     prompt=DASHBOARD_EVAL_PROMPT,
     judge=llm_judge,
@@ -122,27 +115,23 @@ def _run_question(question: str) -> tuple[dict, list[dict]]:
         "route": "unclassified",
         "retry_count": 0,
         "chart_retry_count": 0,
-        # The supervisor overwrites this; the loop below is the guarantee.
+        # The loop below guarantees dashboard generation.
         "wants_dashboard": True,
     })
 
-    # One round only: if it asks again, record the run as it stands.
+    # Stop after one clarification to avoid simulated-user loops.
     if state.get("route") == "needs_clarification":
         reply = _clarification_reply(question, state["messages"][-1].content)
-        # The graph has no checkpointer, so history and pending_query
-        # survive only by being passed back in explicitly.
+        # Pass state because the graph has no checkpointer.
         state = graph.invoke({
             **state,
             "messages": state["messages"] + [HumanMessage(content=reply)],
             "wants_dashboard": True,
         })
 
-    # The supervisor decides wants_dashboard itself and overwrites what we
-    # pass in, so the dashboard stage is driven here instead, the way
-    # pipeline.run_dashboard_only does it for the UI toggle.
+    # Run the dashboard directly because the supervisor resets its flag.
     if state.get("sql_result") is not None:
-        # route_after_dashboard enforces the same retry cap as in-graph,
-        # and returns "success" when the graph already built the charts.
+        # Use the same retry limit as the compiled graph.
         while route_after_dashboard(state) == "retry":
             state = dashboard_node(state)
 
@@ -152,8 +141,7 @@ def _run_question(question: str) -> tuple[dict, list[dict]]:
 def _flatten_charts(question_id: int, question: str, state: dict,
                     plan: list[dict]) -> list[dict]:
     """Expand one run into 3 rows, one per planned chart."""
-    # One generated script builds all three charts, so the code and its
-    # retries belong to the question, not to any single chart.
+    # Share generated code and retry details across all charts.
     shared = {
         "chart_code": state.get("chart_code"),
         "chart_retry_count": state.get("chart_retry_count", 0),
@@ -163,14 +151,14 @@ def _flatten_charts(question_id: int, question: str, state: dict,
 
     rows = []
     for i in range(CHARTS_PER_QUESTION):
-        # A run that never planned still emits its 3 rows, plan fields null.
+        # Emit three empty chart rows if planning fails.
         chart = plan[i] if i < len(plan) else {}
         rows.append({
             "question_id": question_id,
             "question": question,
             "chart_index": i + 1,
             "chart_type": chart.get("chart_type"),
-            # A bare list would not survive the CSV round trip.
+            # Serialize lists so they survive CSV round trips.
             "columns_used": json.dumps(chart.get("columns_used")),
             "rationale": chart.get("rationale"),
             **shared,
@@ -237,8 +225,7 @@ def judge(rows: pd.DataFrame) -> pd.DataFrame:
     """
     scored = []
     for _, row in rows.iterrows():
-        # Round-trip through pandas: openevals builds the judge prompt
-        # with stdlib json, which rejects numpy scalars and NaN.
+        # Convert row values to JSON-safe Python types.
         record = json.loads(row.to_frame().T.to_json(orient="records"))[0]
         inputs = {c: record[c] for c in INPUT_COLUMNS}
         outputs = {c: record[c] for c in OUTPUT_COLUMNS}
@@ -264,9 +251,7 @@ def judge(rows: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    # Optional start index, for picking up after a run that died part
-    # way: "python3 tests_dashboard.py 3" re-runs from the fourth
-    # question and keeps the first three from the cached rows.
+    # Resume from an index while keeping cached earlier rows.
     offset = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 
     EXPORT_DIR.mkdir(exist_ok=True)

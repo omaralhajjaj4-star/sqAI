@@ -1,4 +1,3 @@
-# importing dependencies
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
@@ -27,8 +26,7 @@ def compute_dataset_stats(df: pd.DataFrame) -> dict:
     }
 
 
-# Structured output so the summary is machine-readable for the
-# downstream dashboard agent, not freeform prose.
+# Define structured output for the dashboard agent.
 class EDASummaryOutput(BaseModel):
     column_descriptions: dict[str, str] = Field(
         description="Per-column plain-language description of what the "
@@ -46,7 +44,7 @@ class EDASummaryOutput(BaseModel):
                     "is outside this step, offering the closest stat.")
 
 
-# Built once at import: only the inputs change between calls.
+# Build the chain once because only its inputs change.
 eda_prompt = ChatPromptTemplate.from_template(EDA_PROMPT)
 eda_structured_llm = llm_3.with_structured_output(EDASummaryOutput, method="json_mode")
 eda_chain = eda_prompt | eda_structured_llm
@@ -62,16 +60,16 @@ def eda_node(state: AgentState) -> AgentState:
     """
     try:
         df = state["sql_result"]
-        # The latest message holds the question to address.
+        # Get the user's question from the latest message.
         user_query = state["messages"][-1].content
 
-        # Real stats first; the LLM never computes its own.
+        # Compute statistics before calling the LLM.
         stats = compute_dataset_stats(df)
         result = eda_chain.invoke({"stats": stats, "user_query": user_query})
 
-        # Store the full structured object for the dashboard agent.
+        # Save the structured summary for the dashboard agent.
         state["eda_summary"] = result.model_dump()
-        # Surface the direct reply in the conversation.
+        # Add the direct reply to the conversation.
         state["messages"] = [AIMessage(content=result.response_to_user)]
     except Exception as e:
         logging.warning("EDA node failed: %s", e)

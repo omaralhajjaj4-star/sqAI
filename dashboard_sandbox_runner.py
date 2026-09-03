@@ -13,7 +13,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
 
-# Just enough builtins for chart code — no open/eval/getattr.
+# Expose only the built-ins required by chart code.
 _SAFE_NAMES = [
     "abs", "all", "any", "bool", "dict", "divmod", "enumerate", "float",
     "format", "frozenset", "int", "isinstance", "issubclass", "len",
@@ -22,7 +22,7 @@ _SAFE_NAMES = [
 ]
 _SAFE_BUILTINS = {n: getattr(builtins, n) for n in _SAFE_NAMES if hasattr(builtins, n)}
 
-# Let charts import px/go but nothing else (no os, sys, socket...).
+# Allow only pandas and Plotly imports.
 _real_import = builtins.__import__
 _ALLOWED_IMPORTS = {"pandas", "plotly", "plotly.express", "plotly.graph_objects"}
 
@@ -41,13 +41,11 @@ def main():
     with open(sys.argv[2]) as f:
         code = f.read()
 
-    # df, pd, px, go are the only names the code gets.
+    # Expose only approved names to generated code.
     ns = {"__builtins__": _SAFE_BUILTINS, "df": df, "pd": pd, "px": px, "go": go}
     exec(code, ns)
 
-    # Grab whatever figures the code managed to build; some may be
-    # missing if it only partially succeeded. to_json handles numpy and
-    # other plotly types cleanly, then we parse back to plain dicts.
+    # Convert generated figures to plain dictionaries.
     figures = []
     for name in ("fig1", "fig2", "fig3"):
         fig = ns.get(name)
@@ -61,7 +59,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        # Report the failure on stdout and exit non-zero so the parent
-        # tells success from failure by exit code, not by tracebacks.
+        # Return sandbox errors as JSON with a non-zero exit code.
         print(json.dumps({"error": f"{type(e).__name__}: {e}"}))
         sys.exit(1)

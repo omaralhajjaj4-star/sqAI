@@ -11,7 +11,7 @@ from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 load_dotenv()
 
-# Structured output class for supervisor node
+# Define the supervisor's structured response.
 class SupervisorDecision(BaseModel):
     """Structured schema that pins the router to one valid route.
 
@@ -51,7 +51,7 @@ class SupervisorDecision(BaseModel):
         ),
     )    
 
-# Routing function to classify user intent
+# Return the route selected by the supervisor.
 def route_from_supervisor(
     state: AgentState,
 ) -> Literal["sql_question", "needs_clarification", "conversational"]:
@@ -59,12 +59,12 @@ def route_from_supervisor(
     return state["route"]
 
 
-# Initialization of LLM model
+# Enforce the supervisor's response schema.
 structured_llm = llm_1.with_structured_output(
     SupervisorDecision, method="json_mode"
 )
 
-# Supervisor node function
+# Classify and route the user's request.
 def supervisor_node(state: AgentState) -> dict:
     """Classify the current turn and route the graph accordingly.
 
@@ -92,7 +92,7 @@ def supervisor_node(state: AgentState) -> dict:
             [SystemMessage(content=SUPERVISOR_PROMPT), *recent_history]
         )
     except Exception:
-        # Exception handling for ambiguous queries
+        # Return a safe fallback when classification fails.
         return {
             "route": "conversational",
             "wants_dashboard": False,

@@ -1,5 +1,4 @@
-# Drives the compiled graph from Streamlit and keeps the conversation
-# alive across reruns. The only module in the UI that touches the graph.
+# Connect Streamlit to the graph and preserve conversation state.
 import logging
 import traceback
 from typing import Callable
@@ -7,8 +6,7 @@ from typing import Callable
 import streamlit as st
 from langchain_core.messages import HumanMessage
 
-# Labels for the pipeline stages, keyed by node name. Written in the past
-# tense because an update arrives once its node has already finished.
+# Map completed graph nodes to progress labels.
 STAGE_LABELS = {
     "supervisor": "Understood the question",
     "schema_selector": "Selected the relevant tables",
@@ -75,8 +73,7 @@ def run_dashboard_only(state: dict, regenerate: bool = False) -> dict:
     from dashboard_agent import dashboard_node, route_after_dashboard
 
     if regenerate:
-        # chart_code must be None or the node tries to fix it instead of
-        # planning fresh charts.
+        # Clear chart state so regeneration creates a new plan.
         state = {
             **state,
             "chart_code": None,
@@ -127,8 +124,7 @@ def run_turn(
     state = None
 
     try:
-        # Streaming both modes gives us stage updates for the progress
-        # display and the full state to render from.
+        # Stream updates for progress and values for the final state.
         for mode, chunk in graph.stream(
             _fresh_payload(user_text), stream_mode=["updates", "values"]
         ):
@@ -154,7 +150,7 @@ def run_turn(
     st.session_state.messages = state.get("messages") or []
     st.session_state.pending_query = state.get("pending_query")
 
-    # No-op when the user's own wording already triggered the in-graph run.
+    # Build charts only when the graph has not already done so.
     if (
         want_dashboard
         and state.get("sql_result") is not None

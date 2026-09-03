@@ -1,4 +1,3 @@
-# importing dependencies
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
@@ -13,12 +12,11 @@ import sys
 import tempfile
 import pandas as pd
 
-# The runner script we hand off to the subprocess, next to this file.
+# Locate the sandbox runner beside this module.
 _RUNNER = os.path.join(os.path.dirname(__file__), "dashboard_sandbox_runner.py")
 
 
-# Call 1: the plan. Kept separate from code-gen so each call stays small
-# against the free-tier TPM limit and a retry only redoes the code.
+# Separate planning from code generation to reduce token use on retries.
 class DashboardPlan(BaseModel):
     charts: list[dict] = Field(
         description="Exactly 3 chart specifications, each a dict with keys: "
@@ -27,7 +25,7 @@ class DashboardPlan(BaseModel):
                     "'rationale' (str, why this chart and type fit this data).")
 
 
-# Call 2: the code.
+# Define the structured code response.
 class DashboardCodeOutput(BaseModel):
     code: str = Field(
         description="A single Python script using Plotly (plotly.express as px "
@@ -38,7 +36,7 @@ class DashboardCodeOutput(BaseModel):
                     "I/O, no imports beyond pandas, plotly.express, and plotly.graph_objects.")
 
 
-# Built once at import: only the inputs change between calls.
+# Build chains once because only their inputs change.
 plan_prompt = ChatPromptTemplate.from_template(DASHBOARD_PLAN_PROMPT)
 plan_chain = plan_prompt | llm_3.with_structured_output(DashboardPlan, method="json_mode")
 
@@ -55,7 +53,7 @@ def run_sandboxed(df: pd.DataFrame, code: str, timeout: int = 15) -> tuple[list[
     """
     df_file = code_file = None
     try:
-        # mkstemp + close so we own the paths cross-platform before writing.
+        # Create and close each temporary file before writing to it.
         fd, df_file = tempfile.mkstemp(suffix=".pkl")
         os.close(fd)
         df.to_pickle(df_file)
@@ -75,7 +73,7 @@ def run_sandboxed(df: pd.DataFrame, code: str, timeout: int = 15) -> tuple[list[
                           "the generated code may contain an infinite loop or an "
                           "extremely expensive operation.")
 
-        # Runner reports failures as an {"error": ...} JSON + non-zero exit.
+        # The runner returns errors as JSON with a non-zero exit code.
         if proc.returncode != 0:
             try:
                 return (None, json.loads(proc.stdout).get("error", proc.stdout[:500]))
@@ -115,12 +113,11 @@ def dashboard_node(state: AgentState) -> AgentState:
         df = state["sql_result"]
         columns = list(df.columns)
         dtypes = "\n".join(f"{c}: {t}" for c, t in df.dtypes.astype(str).items())
-        # EDA appends its reply before this node runs, so use the stored
-        # request rather than accidentally planning from the AI response.
+        # Use the stored request because EDA already added its reply.
         user_query = state["nl_query"]
 
         if state.get("chart_code") is None:
-            # First try: plan, then generate fresh code from that plan.
+            # Plan before generating the first chart code.
             plan = plan_chain.invoke({
                 "eda_summary": json.dumps(state.get("eda_summary") or {}, indent=2, default=str),
                 "columns": ", ".join(columns),
@@ -135,8 +132,7 @@ def dashboard_node(state: AgentState) -> AgentState:
                 "previous_error": "",
             })
         else:
-            # Retry: the previous code already carries the plan, so we
-            # only fix its error — no re-plan, no chart_plan state field.
+            # Fix the previous code without creating another plan.
             result = code_chain.invoke({
                 "plan": "",
                 "columns": ", ".join(columns),
@@ -154,7 +150,7 @@ def dashboard_node(state: AgentState) -> AgentState:
             state["messages"] = [AIMessage(
                 content=f"I've generated a dashboard with {len(figures)} visualizations for this data.")]
         else:
-            # Keep the failed code + error so the next retry can fix it.
+            # Save the failed code and error for the next retry.
             state["chart_error"] = error
             state["chart_code"] = result.code
             state["chart_retry_count"] = state.get("chart_retry_count", 0) + 1

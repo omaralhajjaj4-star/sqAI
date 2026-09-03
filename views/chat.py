@@ -48,7 +48,7 @@ def render_turn(index: int, turn: dict) -> None:
             st.markdown(turn["text"])
         return
 
-    # Bumped on regeneration so the new charts get fresh widget keys.
+    # Refresh widget keys after regenerating charts.
     key = f"turn{index}_v{turn.get('version', 0)}"
     df = turn.get("df")
     has_rows = df is not None and not df.empty

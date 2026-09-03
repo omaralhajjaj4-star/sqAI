@@ -1,29 +1,22 @@
-# importing dependencies 
 from langchain.chat_models import init_chat_model
 from dotenv import load_dotenv
 import os
 load_dotenv()
 
-# LLM 1 object for routing and schema selection
-# Cheap and light weight model
-# Was llama-3.1-8b-instant, decommissioned by Groq.
+# Use a lightweight model for routing and schema selection.
 llm_1 = init_chat_model(
     model_provider="groq",
     model="openai/gpt-oss-20b",
     temperature=0, max_retries=3)
 
-# Heavier duty model initiation for writing
-# and execution of SQL queries 
-# SQL writer and executer
+# Use a stronger model to write and validate SQL.
 llm_2 = init_chat_model(
     model_provider="google_genai",
     model="gemini-3.5-flash-lite",
     api_key=os.getenv("GOOGLE_API_KEY"),
     temperature=0, max_retries=3)
 
-# Heavy parameter coding model to generate EDA
-# Summaries and Data analysis dashboards.
-# reasoning_effort="none": its <think> output breaks tool calls and eats the 8k TPM.
+# Disable reasoning so the coding model returns valid tool calls.
 llm_3 = init_chat_model(
     model_provider="groq",
     model="qwen/qwen3.6-27b",

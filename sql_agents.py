@@ -1,4 +1,3 @@
-# importing dependencies 
 from langchain_community.utilities import SQLDatabase
 from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
 from llm import llm_1, llm_2
@@ -22,12 +21,12 @@ from sqlalchemy import inspect as sqla_inspect
 import litellm
 litellm.drop_params = True
 litellm.request_timeout = 60
-# Database URL retrieval and .env processing
+# Create the database connection from the environment URL.
 db = SQLDatabase.from_uri(os.getenv("DATABASE_URL"))
 load_dotenv()
 
 
-# Structured output so the writer's reply is checked, not freeform.
+# Validate the SQL writer's structured response.
 class SQLWriterOutput(BaseModel):
     sql_code: str = Field(description="SQL code output with no explaination")
     reason: str = Field(min_length=1,
@@ -37,21 +36,21 @@ class SQLWriterOutput(BaseModel):
     or relationships needed to answer this question, not for ambiguous or difficult questions""")
 
 
-# Structured output so the selector hands back a clean table list.
+# Return only valid table names from schema selection.
 class SchemaSelection(BaseModel):
     relevant_tables: list[str] = Field(
         description="Table names needed to answer the user's question, "
                     "selected from the full list of available tables.")
 
 
-# Structured verdict the executor feeds back to the writer on retry.
+# Give validation failures to the writer on retries.
 class ExecutorValidation(BaseModel):
     is_valid: bool = Field(description="Is the written SQL query valid")
     failure_type: Literal["syntax", "speed", "semantic"] = Field(description="the type of failure in the SQL query")
     reason: str = Field(description="Specific explanation of why validation failed, or brief confirmation if passed. This is fed back to sql_writer as correction context on retry, so it must be concrete and actionable, not just a repeat of the failure_type label.")
 
 
-# Built once at import: only the inputs change between calls.
+# Build chains once because only their inputs change.
 schema_selector_prompt = ChatPromptTemplate.from_template(SCHEMA_SELECTOR_PROMPT)
 schema_selector_llm = llm_1.with_structured_output(SchemaSelection)
 schema_selector_chain = schema_selector_prompt | schema_selector_llm
@@ -64,7 +63,7 @@ def _add_bridge_tables(selected: list[str], available: list[str]) -> list[str]:
     accounts), which leaves the writer with no join path.
     """
     inspector = sqla_inspect(db._engine)
-    # Undirected FK adjacency across all tables.
+    # Treat foreign-key links as an undirected graph.
     neighbors = {t: set() for t in available}
     for table in available:
         for fk in inspector.get_foreign_keys(table):
@@ -80,8 +79,7 @@ def _add_bridge_tables(selected: list[str], available: list[str]) -> list[str]:
     return [t for t in available if t in chosen]
 
 
-# Defining schema selector agent to extract relevant tables
-# According to query
+# Select the tables needed for the user's query.
 def schema_selector_node(state: AgentState) -> AgentState:
     """Scope the schema to the tables this question needs.
 
@@ -91,7 +89,7 @@ def schema_selector_node(state: AgentState) -> AgentState:
     # Use the resolved query when a clarification preceded this run.
     user_query = state.get("nl_query") or state["messages"][-1].content
 
-    # Retrieval of table names from database
+    # Read available table names from the database.
     available_tables = db.get_usable_table_names()
 
     try:
@@ -99,13 +97,13 @@ def schema_selector_node(state: AgentState) -> AgentState:
             "available_tables": ", ".join(available_tables),
             "query": user_query,
         })
-        # Pull in junction tables the selector missed before scoping.
+        # Add missing junction tables before scoping the schema.
         selected_tables = _add_bridge_tables(
             result.relevant_tables, available_tables)
-        # get_table_info raises on invented names; caught below.
+        # Reject invented table names during schema lookup.
         scoped_schema = db.get_table_info(table_names=selected_tables)
     except Exception as e:
-        # On any selector failure, fall back to the full schema.
+        # Use the full schema if table selection fails.
         logging.warning(
             "Schema selector failed, falling back to full schema: %s", e)
         scoped_schema = db.get_table_info()
@@ -117,15 +115,14 @@ def schema_selector_node(state: AgentState) -> AgentState:
     }
     return state
 
-# Safety check function to prevent forbidden SQL
-# Commands that could alter database
+# Block SQL statements that can modify the database.
 def check_sql_safety(sql_code: str):
     """Block write operations before any SQL reaches the database.
 
     Raises ValueError on a forbidden keyword; returns the SQL
     unchanged when it is read-only.
     """
-    # Any of these keywords means the query would write to the DB.
+    # Treat any write keyword as unsafe.
     forbidden_keywords = [
         "DROP",
         "DELETE",
@@ -136,7 +133,7 @@ def check_sql_safety(sql_code: str):
         "UPDATE",
     ]
 
-    # Matching whole words only to arguments in SQL code›. 
+    # Match complete SQL keywords only.
     for word in forbidden_keywords:
         if re.search(rf"\b{word}\b", sql_code.upper()):
             raise ValueError(f"{word} operation is not allowed")
@@ -152,18 +149,18 @@ def sql_writer_node(state: AgentState) -> AgentState:
     # Reuse the scoped schema the selector already chose.
     schema = state["schema_metadata"]["scoped_schema"]
 
-    # System prompt carries the schema; the human turn is the question.
+    # Put the schema and question in their correct prompt roles.
     prompt = ChatPromptTemplate.from_messages([
         ("system", SQL_PROMPT),
         ("human", "{user_query}"),
     ])
 
-    # Constrain the reply to schema. 
+    # Constrain the writer to the response schema.
     structured_llm = llm_2.with_structured_output(SQLWriterOutput, method="function_calling")
     sql_chain = prompt | structured_llm
 
     try:
-        # Pass the failed SQL alongside its error for correction
+        # Include the failed SQL and error when retrying.
         print(f"SCHEMA LENGTH (chars): {len(schema)}")
         result = sql_chain.invoke({
             "schema": schema,
@@ -171,12 +168,10 @@ def sql_writer_node(state: AgentState) -> AgentState:
             "previous_sql": state.get("sql_query") or "",
             "previous_error": state.get("sql_error") or "",
         })
-        # Success: stash the query + reasoning and clear any old error.
+        # Save the query and clear any previous error.
         state["sql_query"] = result.sql_code or ""
         state["sql_reasoning"] = result.reason
-        # The prompt asks for a literal "ERROR: ..." reply when the
-        # question can't be answered; treat that as unanswerable too so
-        # the sentinel text is never sent to the executor as SQL.
+        # Treat explicit error responses as unanswerable.
         state["unanswerable"] = (
             result.unanswerable
             or result.sql_code.strip().upper().startswith("ERROR")
@@ -193,7 +188,7 @@ def sql_writer_node(state: AgentState) -> AgentState:
     return state
 
 
-# parameters for MCP server
+# Configure the MCP server process.
 MCP_SERVER_PARAMS = StdioServerParameters(
     command=os.getenv("MCP_SERVER_COMMAND", "uvx"),
     args=(
@@ -234,7 +229,7 @@ def executor_node(state: AgentState) -> AgentState:
     never crashes.
     """
 
-    # Loop check to make sure question is answerable through schema
+    # Stop when the schema cannot answer the question.
     if state.get("unanswerable"):
         state["messages"] = [AIMessage(
         content="I don't think this dataset can answer that question. "
@@ -244,7 +239,7 @@ def executor_node(state: AgentState) -> AgentState:
 
     # Whole-body guard so any failure becomes a retry, not a crash.
     try:
-        # Reject writes before explain_query(analyze=True) runs them.
+        # Reject write operations before contacting the MCP server.
         try:
             check_sql_safety(state["sql_query"])
         except ValueError as e:
@@ -252,9 +247,7 @@ def executor_node(state: AgentState) -> AgentState:
             state["retry_count"] = state.get("retry_count", 0) + 1
             return state
 
-        # Plain EXPLAIN only: the MCP server's restricted mode rejects
-        # analyze=True (it would execute the query), so the validator
-        # judges planner estimates, never actual timings.
+        # Use plain EXPLAIN because restricted mode cannot run ANALYZE.
         explain_output = call_mcp_tool(
             "explain_query", {"sql": state["sql_query"], "analyze": False}
         )
@@ -269,7 +262,7 @@ def executor_node(state: AgentState) -> AgentState:
         })
 
         if not result.is_valid:
-            # Feed back the concrete reason so the writer can fix it.
+            # Return validation feedback to the SQL writer.
             state["sql_error"] = result.reason
             state["retry_count"] = state.get("retry_count", 0) + 1
             if state["retry_count"] >= 2:
@@ -279,15 +272,10 @@ def executor_node(state: AgentState) -> AgentState:
         )]
             return state
 
-        # Verdict is valid — run the query for real against the DB.
+        # Run the validated query against the database.
         raw_result = call_mcp_tool("execute_sql", {"sql": state["sql_query"]})
 
-        # execute_sql returns a Python-repr string with embedded
-        # datetime.datetime(...) and Decimal(...) calls, not JSON, so
-        # json.loads() fails — the tool has no JSON mode, hence eval().
-        # The scope is safe: input is from our trusted local MCP server,
-        # __builtins__ is stripped, and only the types Postgres values
-        # repr as are exposed so those calls resolve.
+        # Parse trusted MCP output with restricted eval names.
         rows = eval(
             raw_result,
             {"__builtins__": {}},
@@ -298,8 +286,7 @@ def executor_node(state: AgentState) -> AgentState:
         state["sql_error"] = None
         return state
     except Exception as e:
-        # Treat any failure as retryable; bumping retry_count stops an
-        # endless writer/executor loop when it keeps failing.
+        # Retry failures until the executor reaches its limit.
         if hasattr(e, "exceptions"):
             detail = "; ".join(
                 f"{type(sub).__name__}: {sub}" for sub in e.exceptions

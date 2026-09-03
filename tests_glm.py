@@ -1,4 +1,3 @@
-# importing dependencies
 import os
 import sys
 import json
@@ -20,23 +19,21 @@ import litellm
 litellm.drop_params = True
 load_dotenv()
 
-# Initialising langsmith client
+# Create the LangSmith client.
 client = Client()
 
-# Named for the task, not the model: the questions are model-independent,
-# so the model under test belongs on the experiment prefix instead.
+# Keep dataset names model-independent across model runs.
 DATASET_NAME = "sqai-text2sql-eval"
 
 # Anchored to this file, the cwd is not reliably the repo root.
 QUESTIONS_FILE = Path(__file__).parent / "test_questions(AutoRecovered).xlsx"
 
-# The question is what the agent is given; the gold SQL is what the
-# judge compares its generated SQL against.
+# Pair each user question with its reference SQL.
 INPUT_COLUMNS = ["QUESTION"]
 OUTPUT_COLUMNS = ["SQL", "DIFFICULTY"]
 
 
-# Uploading the workbook columns to langsmith as an eval dataset
+# Upload evaluation examples to LangSmith.
 def seed_dataset():
     """Upload the workbook's columns, reusing the dataset if it exists.
 
@@ -87,9 +84,7 @@ llm_judge = JsonModeChatOpenAI(
 )
 
 
-# reasoning is declared first in both schemas: field order drives
-# generation order, so the judge reasons before committing to a score
-# rather than justifying one it has already picked.
+# Generate reasoning before scores to reduce post-hoc justification.
 class SQLEvalOutput(BaseModel):
     """Judge verdict on whether the generated SQL captures intent."""
     reasoning: str = Field(
@@ -113,11 +108,7 @@ class AnswerEvalOutput(BaseModel):
                     "question and is grounded in the returned rows.")
 
 
-# Two judges, not one: the answer judge is never shown the gold SQL, so
-# it cannot grade the reply by how closely the query matched.
-# continuous and feedback_key are omitted deliberately — openevals
-# discards both once output_schema is set, and the schema's ge/le does
-# the range enforcement instead.
+# Use separate judges for SQL accuracy and answer quality.
 sql_evaluator = create_llm_as_judge(
     prompt=SQL_EVAL_PROMPT,
     judge=llm_judge,
@@ -130,7 +121,7 @@ answer_evaluator = create_llm_as_judge(
     output_schema=AnswerEvalOutput,
 )
 
-# Rows go inside the answer judge's prompt, so cap the frame.
+# Limit rows included in the answer judge's prompt.
 JUDGE_ROW_LIMIT = 20
 
 
@@ -142,9 +133,7 @@ def _flatten(state: dict, clarification: str, reply: str) -> dict:
     return {
         "sql_query": state.get("sql_query"),
         "final_answer": messages[-1].content if messages else "",
-        # Round-trip through pandas: openevals builds the judge prompt
-        # with stdlib json, which rejects the Decimals the executor
-        # returns.
+        # Convert database values to JSON-safe Python types.
         "sql_result": json.loads(df.head(JUDGE_ROW_LIMIT).to_json(
             orient="records", date_format="iso")) if ran else [],
         "row_count": int(len(df)) if ran else 0,
@@ -182,17 +171,14 @@ def run_pipeline(inputs: dict) -> dict:
             "chart_retry_count": 0,
         })
 
-        # One round only: if it asks again, record the run as it stands
-        # rather than ping-ponging with a simulated user.
+        # Stop after one clarification to avoid simulated-user loops.
         if state.get("route") == "needs_clarification":
             asked = state["messages"][-1].content
-            # You answer this, not a model. flush so the prompt is
-            # visible past the progress bar evaluate writes.
+            # Flush the prompt before evaluation continues.
             print(f"\n  question : {question}", flush=True)
             print(f"  agent asks: {asked}", flush=True)
             reply = input("  your answer: ").strip()
-            # The graph has no checkpointer, so history and pending_query
-            # survive only by being passed back in explicitly.
+            # Pass state because the graph has no checkpointer.
             state = graph.invoke({
                 **state,
                 "messages": state["messages"] + [HumanMessage(content=reply)],
@@ -211,17 +197,11 @@ def _norm(node) -> str:
 
 def _components(sql: str) -> dict[str, set]:
     """Split a query into the seven comparable component sets."""
-    # RAISE so prose or an empty string is rejected rather than parsed
-    # into a shape that scores as though it were a real query. All 20
-    # reference queries parse cleanly at this level.
+    # Reject prose and empty SQL instead of scoring invalid queries.
     tree = sqlglot.parse_one(sql, dialect="postgres",
                              error_level=sqlglot.ErrorLevel.RAISE)
 
-    # Drop table qualifiers so the reference writing c.city and the
-    # agent writing customers.city compare equal. Without this almost
-    # nothing matches and the metric is noise. The cost is that two
-    # tables sharing a column name become indistinguishable here, which
-    # the tables component still catches.
+    # Ignore table qualifiers when comparing equivalent columns.
     for column in tree.find_all(exp.Column):
         column.set("table", None)
 
@@ -239,8 +219,7 @@ def _components(sql: str) -> dict[str, set]:
 
 def _jaccard(a: set, b: set) -> float:
     """Overlap of two component sets, agreeing on nothing being 1.0."""
-    # Neither query grouping is agreement, not a miss. Scoring the empty
-    # pair 0 would penalise every simple query in the set.
+    # Treat two ungrouped queries as a grouping match.
     if not a and not b:
         return 1.0
     return len(a & b) / len(a | b)
@@ -265,8 +244,7 @@ def component_correctness(outputs, reference_outputs):
     if not predicted:
         return {"score": 0.0, "comment": "no SQL generated"}
 
-    # An unparseable reference is a bug in the sheet, so it raises here
-    # rather than quietly scoring the agent zero.
+    # Raise for invalid reference SQL instead of scoring zero.
     gold = _components(reference_outputs["SQL"])
     try:
         pred = _components(predicted)
@@ -295,18 +273,14 @@ def retry_count(outputs):
     return {"score": outputs.get("retry_count", 0)}
 
 
-# Inverted against the other booleans: 1 means the supervisor had to
-# ask, so a LOWER mean is the better result here.
+# Score clarification requests as one, where lower is better.
 def needed_clarification(outputs):
     """Whether the run took a clarification round before any SQL."""
     return {"score": int(outputs.get("needed_clarification", False)),
             "comment": outputs.get("clarification_question") or ""}
 
 
-# max_concurrency=0 runs each example inline in the main thread. Any
-# other value hands the run to a worker thread, where the clarification
-# input() prompt is not reliably yours to answer. Serial also keeps the
-# Groq models under their 8k TPM ceiling.
+# Run serially to keep prompts and rate limits reliable.
 if __name__ == "__main__":
 
     evaluate(

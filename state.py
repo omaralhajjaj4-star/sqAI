@@ -1,17 +1,16 @@
-# importing dependencies 
 from pydantic import BaseModel, Field
 from typing import TypedDict, Literal, Annotated, Any
 from langgraph.graph.message import add_messages
 import pandas as pd
 
-# Shared state for agentic LangGraph model
+# Store state shared by every LangGraph node.
 class AgentState(TypedDict):
     """Shared state every node in the pipeline reads and writes."""
 
-    # add_messages so nodes append to history.
+    # Append new messages to the conversation history.
     messages: Annotated[list, add_messages]
 
-    # Set by the supervisor, fulfilled by respective node.
+    # Store routing choices made by the supervisor.
     route: Literal[
         "unclassified",
         "sql_question",
@@ -23,7 +22,7 @@ class AgentState(TypedDict):
         description="True only if the user explicitly asked for a chart, "
                     "graph, visualization, or dashboard in this message."
     )
-    # SQL route: filled in as the query is scoped, written, and run.
+    # Store SQL pipeline inputs and results.
     schema_metadata: dict[str, Any] | None
     sql_query: str | None
     sql_reasoning: str | None
@@ -34,13 +33,13 @@ class AgentState(TypedDict):
     retry_count: int
     sql_result: pd.DataFrame | None
 
-    # EDA route: summary stats that feed the dashboard step.
+    # Store EDA statistics for the dashboard.
     eda_summary: dict[str, Any] | None
 
-    # Dashboard route: chart code plus its own retry bookkeeping.
+    # Store chart code and retry details.
     chart_code: str | None
     chart_error: str | None
     chart_retry_count: int
 
-    # Plotly figures as fig.to_dict()s, rebuilt with Figure(**d) in Streamlit.
+    # Store Plotly figure dictionaries for Streamlit.
     chart_figures: list[dict] | None

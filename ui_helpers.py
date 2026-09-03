@@ -19,12 +19,12 @@ def _coerce_value(value):
     # Arrow cannot serialize Decimal.
     if isinstance(value, Decimal):
         return float(value)
-    # xlsxwriter refuses tz-aware datetimes.
+    # Excel cannot write timezone-aware datetimes.
     if isinstance(value, dt.datetime):
         return value.replace(tzinfo=None) if value.tzinfo else value
     if isinstance(value, (dt.date, dt.time)):
         return value
-    # UUIDs, bytes, jsonb dicts: show them rather than crash.
+    # Convert unsupported values to displayable strings.
     return str(value)
 
 
@@ -38,7 +38,7 @@ def coerce_for_display(df: pd.DataFrame) -> pd.DataFrame:
         # Only object columns hold the raw Decimal/datetime objects.
         elif series.dtype == object:
             out[col] = series.map(_coerce_value)
-    # Retype the columns that were all Decimal so they sort numerically.
+    # Restore numeric types after converting Decimal values.
     return out.infer_objects()
 
 
@@ -60,8 +60,7 @@ def to_excel_bytes(df: pd.DataFrame) -> bytes:
         df.to_excel(writer, sheet_name=_SHEET_NAME, index=False)
         sheet = writer.sheets[_SHEET_NAME]
         sheet.freeze_panes(1, 0)
-        # Fit each column to its widest cell, capped so one long text
-        # column doesn't push the rest off screen.
+        # Limit widths so long text does not hide other columns.
         for idx, col in enumerate(df.columns):
             widest = int(df[col].astype(str).str.len().max()) if len(df) else 0
             sheet.set_column(idx, idx, min(max(widest, len(str(col))) + 2, 60))
@@ -106,7 +105,7 @@ def render_figures(figures: list[dict] | None, key_prefix: str) -> None:
 def render_details(turn: dict) -> None:
     """Show the SQL and pipeline internals behind one answer."""
     eda = turn.get("eda") or {}
-    # Conversational and clarification turns have nothing behind them.
+    # Skip details when no pipeline output exists.
     if not eda and not any(
         turn.get(k)
         for k in ("sql", "reasoning", "tables", "sql_error", "chart_error")
